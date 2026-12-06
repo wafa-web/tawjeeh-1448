@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0ABAB5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>نماذجي — أعمال التوجيه الطلابي 1448هـ</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./forms.css">
+    <script src="./forms.js" defer></script>
+</head>
+<body data-print="report">
+    <header class="hero">
+        <div class="hero-content">
+            <p>الابتدائية العاشرة بالرس · التوجيه الطلابي</p>
+            <h1>نماذجي</h1>
+            <a class="forms-link" href="./index.html">← أعمال التوجيه</a>
+        </div>
+    </header>
+    <main>
+        <aside class="callout">
+            كل ما تكتبينه يبقى على جهازك فقط ولا يُرسل ولا يُحفظ في أي مكان. المسودة (للتقرير والإعلان فقط) تُحفظ في متصفحك، وزر «مسح» يحذفها. بيانات الطالبات في نموذج الإحالة لا تُحفظ أبدًا.
+        </aside>
+        <p class="callout warning" id="library-error" role="status" hidden>تعذّر تحميل قائمة البرامج. يمكنكِ متابعة تعبئة الحقول يدويًا.</p>
+        <div class="tabs forms-tabs" role="tablist" aria-label="نماذجي">
+            <button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="true">تقرير تنفيذ برنامج</button>
+            <button type="button" role="tab" id="tab-referral" aria-controls="referral" aria-selected="false" tabindex="-1">إحالة طالبة</button>
+            <button type="button" role="tab" id="tab-poster" aria-controls="poster" aria-selected="false" tabindex="-1">تصميم إعلان للبرنامج</button>
+        </div>
+
+        <section class="section" id="report" role="tabpanel" aria-labelledby="tab-report">
+            <h2>تقرير تنفيذ برنامج إرشادي</h2>
+            <form class="section-body form-grid" autocomplete="off">
+                <fieldset>
+                    <legend>بيانات التقرير</legend>
+                    <label class="field">المدرسة <input class="prefilled" name="school" value="الابتدائية العاشرة بالرس"></label>
+                    <label class="field">الصفة <input class="prefilled" name="role" value="الموجهة الطلابية"></label>
+                    <label class="field">العام الدراسي <input class="prefilled" name="year" value="1448هـ"></label>
+                    <label class="field">اختاري برنامجًا <select name="program" disabled><option value="">اختاري من قائمة البرامج</option></select></label>
+                    <label class="field">اسم البرنامج <input name="programTitle"></label>
+                    <label class="field">المجال <input name="domain"></label>
+                    <label class="field">الفئة المستهدفة <input name="target"></label>
+                </fieldset>
+                <fieldset>
+                    <legend>التنفيذ</legend>
+                    <label class="field">التاريخ <input type="date" name="date" aria-describedby="report-date"></label>
+                    <p class="caption date-description" id="report-date" aria-live="polite"></p>
+                    <label class="field">المكان (اختياري) <input name="place"></label>
+                    <label class="field">الوقت (اختياري) <input type="time" name="time"></label>
+                    <label class="field">عدد المستفيدات <input type="number" min="0" step="1" name="beneficiaries"></label>
+                    <h3>أساليب التنفيذ</h3>
+                    <div class="choice-grid" id="methods"></div>
+                    <label class="field" hidden>أسلوب آخر <input name="otherMethod"></label>
+                </fieldset>
+                <fieldset class="wide">
+                    <legend>الأهداف</legend>
+                    <p class="callout warning" id="missing-objectives" hidden>لا توجد أهداف في المصادر، اكتبيها يدويًا</p>
+                    <div id="objectives"></div>
+                    <details id="official-objectives" hidden>
+                        <summary>عرض الأهداف الرسمية من الدليل</summary>
+                        <div id="official-lines"></div>
+                    </details>
+                    <button type="button" id="add-objective">إضافة هدف</button>
+                </fieldset>
+                <fieldset>
+                    <legend>النتائج</legend>
+                    <div id="outcomes"></div>
+                    <label class="field">ملاحظات عن النتائج <textarea name="outcomeNote" rows="3"></textarea></label>
+                </fieldset>
+                <fieldset>
+                    <legend>التوصيات</legend>
+                    <div id="recommendations"></div>
+                    <label class="field">ملاحظات عن التوصيات <textarea name="recommendationNote" rows="3"></textarea></label>
+                </fieldset>
+                <fieldset class="wide">
+                    <legend>صور التنفيذ (اختياري، حتى ٤ صور)</legend>
+                    <p class="callout warning" id="photo-reminder">ثبّتي في الصور ألا يظهر وجه أي طالبة</p>
+                    <label class="field">اختيار الصور <input id="photo-input" type="file" accept="image/*" multiple aria-describedby="photo-reminder photo-status"></label>
+                    <p id="photo-status" class="caption" role="status"></p>
+                    <div id="photo-list" class="form-photos"></div>
+                </fieldset>
+                <div class="form-actions wide">
+                    <button type="button" class="primary" data-action="print">معاينة وطباعة / حفظ PDF</button>
+                    <button type="button" data-action="clear">مسح</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="section" id="referral" role="tabpanel" aria-labelledby="tab-referral" hidden>
+            <h2>إحالة طالبة</h2>
+            <form class="section-body form-grid" autocomplete="off">
+                <p class="callout wide">لا يُحفظ شيء من هذا النموذج</p>
+                <fieldset>
+                    <legend>بيانات الطالبة والإحالة</legend>
+                    <label class="field">اسم الطالبة <input name="student" autocomplete="off"></label>
+                    <label class="field">الصف/الفصل <input name="classroom" autocomplete="off"></label>
+                    <label class="field">التاريخ <input type="date" name="date" aria-describedby="referral-date"></label>
+                    <p class="caption date-description" id="referral-date" aria-live="polite"></p>
+                    <label class="field">سبب الإحالة
+                        <select name="reason">
+                            <option value="">اختاري السبب</option>
+                            <option>تأخر دراسي</option><option>سلوكي</option><option>صحي</option>
+                            <option>نفسي</option><option>اجتماعي</option><option>غياب متكرر</option><option>أخرى</option>
+                        </select>
+                    </label>
+                    <label class="field" hidden>سبب آخر <input name="otherReason"></label>
+                    <label class="field">جهة الإحالة
+                        <select name="recipient">
+                            <option value="">اختاري الجهة</option>
+                            <option>المرشدة الصحية</option><option>وكيلة الشؤون التعليمية</option><option>المعلمة</option>
+                            <option>ولي الأمر</option><option>جهة خارجية</option><option>أخرى</option>
+                        </select>
+                    </label>
+                    <label class="field" hidden>جهة أخرى <input name="otherRecipient"></label>
+                    <label class="field">ملاحظة مختصرة (حتى ١٦٠ حرفًا) <input name="note" maxlength="160"></label>
+                </fieldset>
+                <fieldset>
+                    <legend>الإجراءات المتخذة</legend>
+                    <div class="choice-grid" id="procedures"></div>
+                    <label class="field" hidden>إجراء آخر <input name="otherProcedure"></label>
+                </fieldset>
+                <fieldset class="wide">
+                    <legend>التوقيعات على النسخة المطبوعة</legend>
+                    <div class="choice-grid">
+                        <span>الموجهة الطلابية ................</span>
+                        <span>مديرة المدرسة ................</span>
+                        <span>المستلمة / جهة الإحالة ................</span>
+                    </div>
+                </fieldset>
+                <div class="form-actions wide">
+                    <button type="button" class="primary" data-action="print">طباعة / حفظ PDF</button>
+                    <button type="button" data-action="clear">مسح</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="section" id="poster" role="tabpanel" aria-labelledby="tab-poster" hidden>
+            <h2>تصميم إعلان للبرنامج</h2>
+            <div class="section-body form-grid">
+                <form class="poster-controls" autocomplete="off">
+                    <fieldset>
+                        <legend>محتوى الإعلان</legend>
+                        <label class="field">اختاري برنامجًا <select name="program" disabled><option value="">اختاري من قائمة البرامج</option></select></label>
+                        <label class="field">عنوان الإعلان <input name="title"></label>
+                        <label class="field">عبارة الإعلان <input name="tagline"></label>
+                        <label class="field">الفئة المستهدفة <input name="target"></label>
+                        <label class="field">التاريخ <input type="date" name="date" aria-describedby="poster-date"></label>
+                        <p class="caption date-description" id="poster-date" aria-live="polite"></p>
+                        <label class="field">الوقت <input type="time" name="time"></label>
+                        <label class="field">المكان <input name="place"></label>
+                        <label class="field">ملاحظة (اختياري) <input name="note"></label>
+                    </fieldset>
+                    <fieldset>
+                        <legend>القالب</legend>
+                        <div class="choice-grid">
+                            <label class="choice"><input type="radio" name="template" value="tiffany" checked> تيفاني ناعم</label>
+                            <label class="choice"><input type="radio" name="template" value="pink"> وردي هادئ</label>
+                            <label class="choice"><input type="radio" name="template" value="gradient"> تدرّج</label>
+                            <label class="choice"><input type="radio" name="template" value="elegant"> أنيق</label>
+                        </div>
+                        <label class="field">المقاس
+                            <select name="size">
+                                <option value="feed">4:5 (واتساب/إنستغرام) 1080×1350</option>
+                                <option value="story">9:16 (ستوري/حالة) 1080×1920</option>
+                                <option value="a4">A4 للطباعة</option>
+                            </select>
+                        </label>
+                    </fieldset>
+                    <div class="form-actions">
+                        <button type="button" class="primary" id="download-poster">تحميل صورة</button>
+                        <button type="button" data-action="print">طباعة</button>
+                        <button type="button" data-action="clear">مسح</button>
+                    </div>
+                    <p class="caption" id="poster-status" role="status"></p>
+                </form>
+                <figure class="poster-preview">
+                    <figcaption>معاينة الإعلان</figcaption>
+                    <canvas id="poster-canvas" width="1080" height="1350" role="img" aria-label="معاينة إعلان البرنامج"></canvas>
+                </figure>
+            </div>
+        </section>
+    </main>
+    <article id="report-paper" class="print-paper"></article>
+    <article id="referral-paper" class="print-paper"></article>
+</body>
+</html>
