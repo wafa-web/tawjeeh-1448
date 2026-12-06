@@ -1,7 +1,7 @@
 "use strict";
 
 const PREFIX = "tawjeeh-1448-" + self.registration.scope + "-";
-const CACHE = PREFIX + "v2";
+const CACHE = PREFIX + "v3";
 const FILES = [
     "./", "./index.html", "./style.css", "./app.js", "./manifest.json",
     "./sw.js", "./icon-192.png", "./icon-512.png",
