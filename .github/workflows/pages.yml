@@ -21,7 +21,7 @@ jobs:
       - name: Build site folder (decode icons)
         run: |
           mkdir _site
-          cp index.html style.css app.js manifest.json sw.js _site/
+          cp index.html style.css app.js manifest.json sw.js forms.html forms.css forms.js programs.json _site/
           base64 -d icon-192.png.b64 > _site/icon-192.png
           base64 -d icon-512.png.b64 > _site/icon-512.png
       - uses: actions/configure-pages@v5

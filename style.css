@@ -238,3 +238,16 @@ tbody tr:last-child > * { border-block-end: 0; }
     .evidence th { display: none; }
     .evidence td::before { content: attr(data-title); display: block; color: var(--accent); font-weight: bold; margin-block-end: 0.35rem; }
 }
+
+.forms-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.45rem 1rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+    text-decoration: none;
+}
+.hero .update + .forms-link { margin-block-start: 0.5rem; }
