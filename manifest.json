@@ -1,0 +1,15 @@
+{
+  "name": "أعمال التوجيه الطلابي 1448هـ",
+  "short_name": "التوجيه 1448",
+  "dir": "rtl",
+  "lang": "ar",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#0ABAB5",
+  "background_color": "#FBF7F1",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
