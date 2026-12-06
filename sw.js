@@ -1,9 +1,10 @@
 "use strict";
 
 const PREFIX = "tawjeeh-1448-" + self.registration.scope + "-";
-const CACHE = PREFIX + "v3";
+const CACHE = PREFIX + "v4";
 const FILES = [
     "./", "./index.html", "./style.css", "./app.js", "./manifest.json",
+    "./forms.html", "./forms.css", "./forms.js", "./programs.json",
     "./sw.js", "./icon-192.png", "./icon-512.png",
 ];
 const ASSETS = new Set(FILES.map(file => new URL(file, self.registration.scope).href));
