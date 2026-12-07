@@ -851,11 +851,6 @@ const AGENDA_NOW = [
         meta: "الخميس 10 ديسمبر 2026 — 1 رجب 1448هـ"
     },
     {
-        title: "الأعمال اليومية والخطة الأسبوعية",
-        detail: "الطابور والإذاعة، معالجة المواقف الطارئة، وتوثيق ما نفِّذ هذا الأسبوع في جدول المتابعة.",
-        meta: "عمل مستمر"
-    },
-    {
         title: "إغلاق أسبوع الفئات الخاصة",
         detail: "انتهى موعد الخطة بنهاية الأسبوع 14 (الخميس 3 ديسمبر)، ولا شاهد بعد. يكفي الحصر واللقاء بالمستفيدات دون ذكر أسماء.",
         meta: "الأسبوع 14 · العنصر 4",
@@ -1287,13 +1282,13 @@ const EXT_TILES = [
     {
         value: String(SCHOOL_IND.length),
         label: "مؤشرات التقويم المدرسي",
-        detail: "من الملف الاسترشادي (مساند وليس رسميًا)",
+        detail: "من الملف الاسترشادي",
         kind: "plain"
     },
     {
         value: S_WITH.length + " من " + SCHOOL_IND.length,
         label: "لها شواهد جزئية",
-        detail: "شواهد على مستوى البرنامج؛ لم تُقيَّم ولا تثبت التنفيذ",
+        detail: "على مستوى البرنامج، لم تُقيَّم",
         kind: "plain"
     },
     {
@@ -1319,7 +1314,7 @@ const FORM_TILES = [
     {
         value: N_DONE + " من " + N_APPL,
         label: "بنود «نفذ»",
-        detail: "نسبة التنفيذ " + PCT + "٪ من البنود المنطبقة، لأن الحالات لم تُسجَّل بعد",
+        detail: "نسبة التنفيذ " + PCT + "٪ من البنود المنطبقة",
         kind: N_DONE === 0 ? "warn" : "plain"
     },
     {
@@ -1362,8 +1357,12 @@ const NAV_ITEMS = [
         id: "cases"
     },
     {
-        label: "الملخص: جاهزية الموجهة الطلابية",
+        label: "الملخص",
         id: "summary"
+    },
+    {
+        label: "مؤشرات نور",
+        id: "noor"
     },
     {
         label: "مؤشرات التقويم الخارجي",
@@ -1374,11 +1373,7 @@ const NAV_ITEMS = [
         id: "principal"
     },
     {
-        label: "عناصر السلم العشرة بلمحة",
-        id: "overview"
-    },
-    {
-        label: "تفاصيل العناصر",
+        label: "عناصر السلم العشرة",
         id: "details"
     },
     {
@@ -1386,11 +1381,7 @@ const NAV_ITEMS = [
         id: "priorities"
     },
     {
-        label: "مؤشرات نور في الملف",
-        id: "noor"
-    },
-    {
-        label: "ملحق: خريطة الأعمال والروابط",
+        label: "الروابط والملحق",
         id: "appendix"
     }
 ];
@@ -1425,26 +1416,23 @@ const LINKS = [
 ];
 const SECTION_COPY = {
     "calendar": {
-        "caption": "حسب توزيع أسابيع الفصل الأول 1448هـ (إجازة الخريف 20–28 نوفمبر لا تُحسب أسبوعًا دراسيًا). ديسمبر يوافق جمادى الآخرة–رجب 1448هـ."
+        "caption": "إجازة الخريف (20–28 نوفمبر) لا تُحسب أسبوعًا دراسيًا."
     },
     "cases": {
         "caption": "أنواع المتابعة فقط، بلا أسماء ولا تفاصيل حالات. الملفات السرية تبقى في موضعها، والأسماء محجوبة."
     },
     "external": {
-        "caption": "من الملف الاسترشادي (ص14–16): 7 مؤشرات للتقويم المدرسي. مساند وليس رسميًا.",
-        "text": "كل بطاقة تُفتح لتعرض وصف المؤشر والشاهد المطلوب وحالته ورابط شاهده."
+        "caption": "من الملف الاسترشادي (ص14–16). افتحي البطاقة لتري الشاهد المطلوب، وأشّري على ما جهّزتِ.",
+        "text": ""
     },
     "overview": {
-        "caption": "تغذّي التقويم الخارجي وتقييم المديرة. المستوى الحالي لا يُسجَّل إلا بتقييم فعلي من المديرة أو جهة التقويم."
+        "caption": "كل العناصر لم تُقيَّم بعد، والمستوى لا يُسجَّل إلا بتقييم فعلي من المديرة أو جهة التقويم. افتحي العنصر لتري ما ينقص للمستوى 5 ووصف المستويات."
     },
     "noor": {
-        "caption": "من استمارة المديرة (ص10) وصفحات «مؤشرات نور الخاصة» (ص18–21). النسب مستهدفات الملف الاسترشادي (مساند وليس رسميًا)."
-    },
-    "now": {
-        "text": "الحالات أدناه من الجدول ومن مواعيد الخطة المختصرة؛ ولا تعني أن العمل لم يُنفَّذ، إنما أن توثيقه في الجدول لم يُسجَّل بعد. الإذاعات مسودات للمراجعة."
+        "caption": "أدخلي الأرقام من تقارير نور (مثلًا كل خميس) فتُحسب النسبة من عدد الطالبات. المستهدفات من استمارة المديرة (ص10) والملف الاسترشادي (ص18–21)."
     },
     "summary": {
-        "text": "لا توجد في جدول المتابعة أي حالة «نفذ» أو «جاري التنفيذ» ولا مستوى تقييم ولا رابط شاهد حتى الآن؛ فالأرقام أدناه تُظهر ما يلزم توثيقه، ولا تعني أن العمل لم يُنفَّذ.",
+        "text": "جدول المتابعة لا يحوي بعدُ أي حالة «نفذ» أو «جاري التنفيذ» ولا رابط شاهد، فالأرقام تُظهر ما يلزم توثيقه، لا ما لم يُنفَّذ. وكل «متأخر» في هذه الصفحة يعني الشيء نفسه.",
         "callout": "مؤشرات التقويم المدرسي ونور مأخوذة من «ملف استرشادي لمتابعة أعمال الموجهة الطلابية» (التوجيه الطلابي بمحافظة الرس)، وهو يصف نفسه بأنه «خاص وليس للنشر، مساند وليس رسمي». النسب والمستهدفات فيه استرشادية، وتُطابَق مع ما تعتمده الإدارة وتقييم المديرة."
     },
     "appendix": {
@@ -1513,7 +1501,7 @@ function collapsible(heading, content, id = "") {
 
 function elementHeading(element) {
     return cardHeading(element.n, element.name, [
-        badge(NOT_RATED), badge("الهدف: 5", "goal"),
+        badge("الهدف: 5", "goal"),
         element.have.length ? badge(element.have.length + " شاهد جزئي", "have") : badge("يحتاج شاهد", "need"),
     ], "أهم ما ينقص للمستوى 5: " + gapLine(element));
 }
@@ -1525,8 +1513,6 @@ function elementCard(element) {
         </div>`).join("");
     return collapsible(elementHeading(element), `
         <h4>ما يتطلبه العنصر</h4><p>${escapeHtml(element.explain)}</p>
-        <div class="callout"><strong>المستوى 5 بنص السلم</strong><p>${escapeHtml(element.levels[4])}</p></div>
-        <p><strong>المستوى الحالي: </strong>${NOT_RATED}</p>
         ${board([
             { title: "الشواهد المطلوبة حسب الملف", items: element.required },
             { title: "الشواهد الموجودة فعلًا", items: element.have.length ? element.have : ["يحتاج شاهد"], need: !element.have.length },
@@ -1543,7 +1529,7 @@ function indicatorCard(indicator) {
         badge("تقويم مدرسي · ص" + indicator.page, "goal"),
         indicator.have.length ? badge("شواهد جزئية، لم تُقيَّم", "have") : badge("يحتاج شاهد", "need"),
         link ? badge("رابط الشاهد", "have") : badge("لا رابط بعد"),
-    ], "الشاهد المطلوب: " + EVID_TYPES);
+    ]);
     const columns = [
         { title: "الشاهد المطلوب", items: indicator.required },
         { title: "الشواهد الموجودة (أسماء ملفات)", items: indicator.have.length ? indicator.have : ["يحتاج شاهد"], need: !indicator.have.length },
@@ -1552,7 +1538,6 @@ function indicatorCard(indicator) {
         columns.push({ title: "الإجراءات والشواهد المنفَّذة من الموجه الطلابي وتدعم المؤشر", items: indicator.actions });
     }
     return collapsible(heading, `
-        <p>مؤشر من مؤشرات التقويم المدرسي في الملف الاسترشادي، والمستهدفون: الطلبة وأولياء الأمور.</p>
         ${indicator.programs.length ? `<p><strong>البرامج المرتبطة في الملف: </strong>${escapeHtml(indicator.programs.join("، "))}</p>` : ""}
         <p><strong>عناصر السلم المرتبطة: </strong>${escapeHtml(indicator.elements)}</p>
         ${board(columns)}
@@ -1572,7 +1557,7 @@ function groupCard(group) {
     if (group.kind === "extra") badges.push(badge("خارج السلم"));
     if (group.kind === "na") badges.push(badge("غير منطبق"));
     if (group.kind !== "na") {
-        badges.push(done + progress ? badge("نفذ " + done + " · جاري " + progress, "have") : badge("لا حالة مسجَّلة"));
+        if (done + progress) badges.push(badge("نفذ " + done + " · جاري " + progress, "have"));
         badges.push(group.have.length ? badge("شاهد جزئي", "have") : badge("يحتاج شاهد", "need"));
     }
     const columns = [{
@@ -1659,14 +1644,13 @@ function liveTodayLabel() {
 const snapshot = "البيانات لقطة بتاريخ 6 ديسمبر 2026 وتتحدث عند إعادة النشر.";
 const sections = {
     now: {
-        caption: liveTodayLabel() + ". آخر قراءة لجدول المتابعة: " + READ_AT + ".",
-        content: `<div class="callout"><strong>${deviceWeek ? "الأسبوع الحالي" : "أسبوع اللقطة"}: ${deviceWeek ?? CURRENT_WEEK} · ${WEEK_LABEL[deviceWeek ?? CURRENT_WEEK]}</strong><p>${snapshot}</p></div>
-            <p>${SECTION_COPY.now.text}</p>
-            ${tabs("agenda", "ماذا أعمل الآن", [
-                { name: "هذا الأسبوع", count: AGENDA_NOW.length, content: `<p class="caption">${weekText([CURRENT_WEEK])}${deviceWeek && deviceWeek !== CURRENT_WEEK ? " — هذه قائمة أسبوع اللقطة؛ لقائمة أسبوعك الحالي افتحي «مهامي هذا الأسبوع» أو أعيدي النشر بعد تحديث البيانات." : ""}</p>${agendaList(AGENDA_NOW)}` },
+        caption: liveTodayLabel(),
+        content: tabs("agenda", "ماذا أعمل الآن", [
+                { name: "مهام الأسبوع", content: `<div id="week-tasks"></div>
+                    <h3>تنبيهات من جدول المتابعة (الأسبوع ${CURRENT_WEEK})</h3>${agendaList(AGENDA_NOW)}` },
                 { name: "متأخر", count: AGENDA_LATE.length, content: agendaList(AGENDA_LATE) },
                 { name: "قادم", count: AGENDA_NEXT.length, content: agendaList(AGENDA_NEXT) },
-            ])}`,
+            ]),
     },
     calendar: {
         content: tabs("month", "تقويم البرامج والمواعيد", [
@@ -1686,7 +1670,7 @@ const sections = {
             <aside class="callout"><strong>عن الملف الاسترشادي</strong><p>${SECTION_COPY.summary.callout}</p></aside>`,
     },
     external: {
-        content: `<p>${SECTION_COPY.external.text}</p>
+        content: `
             <h3>مؤشرات التقويم المدرسي (${SCHOOL_IND.length})</h3>${SCHOOL_IND.map(indicatorCard).join("")}`,
     },
     principal: {
@@ -1695,22 +1679,13 @@ const sections = {
             + groupSection("extra", `بنود إضافية خارج السلم (${kindGroups("extra")} مجموعات، ${kindCount("extra")} بندًا)`)
             + groupSection("na", `غير منطبق (${kindCount("na")} بنود)`),
     },
-    overview: {
-        fold: true,
-        content: `<div class="overview-grid">${ELEMENTS.map(element => `
-            <button type="button" data-element="${element.n}">${elementHeading(element)}</button>`).join("")}</div>`,
-    },
     details: {
-        fold: true,
-        content: `<label for="element-select">العنصر</label>
-            <select id="element-select"><option value="all">كل العناصر</option>${ELEMENTS.map(element =>
-                `<option value="${element.n}">${element.n}. ${escapeHtml(element.name)}</option>`).join("")}</select>
-            ${ELEMENTS.map(elementCard).join("")}`,
+        caption: SECTION_COPY.overview.caption,
+        content: ELEMENTS.map(elementCard).join(""),
     },
-    priorities: { fold: true, content: list(PRIORITIES, "ol") },
+    priorities: { content: list(PRIORITIES, "ol") },
     noor: {
-        fold: true,
-        content: table(["المؤشر", "المستهدف", "مسار التقرير في نور", "الوضع الحالي"],
+        content: `<div id="noor-calc"></div><h3>كل مؤشرات نور في الملف</h3>` + table(["المؤشر", "المستهدف", "مسار التقرير في نور", "الوضع الحالي"],
             NOOR.map(row => [...row, { text: "لا يوجد تقرير في الملفات", tone: "warning" }])),
     },
     appendix: {
@@ -1718,16 +1693,14 @@ const sections = {
         content: `<p>${SECTION_COPY.appendix.text}</p>
             <ul class="link-grid">${LINKS.map(({ title, href, site }) => `
                 <li><a href="${escapeHtml(href)}" target="_blank" rel="noreferrer"><strong>${escapeHtml(title)}</strong><small>${escapeHtml(site)}</small></a></li>`).join("")}</ul>
-            <h3>للتحديث</h3><p>${snapshot}</p>
-            <h3>الخصوصية</h3><p>${SECTION_COPY.appendix.privacy}</p>`,
+            <p class="caption">${snapshot} ${SECTION_COPY.appendix.privacy}</p>`,
     },
 };
 
-document.querySelector("#page-summary").textContent = PAGE_SUMMARY;
 document.querySelector("#section-links").innerHTML = NAV_ITEMS.map(({ label, id }) =>
     `<a href="#${id}">${escapeHtml(label)}</a>`).join("");
 
-document.querySelector("main").innerHTML = NAV_ITEMS.map(({ label, id }) => {
+document.querySelector("#sections").innerHTML = NAV_ITEMS.map(({ label, id }) => {
     const { caption = SECTION_COPY[id]?.caption, content, fold } = sections[id];
     const body = `<div class="section-body">${caption ? `<p class="caption">${escapeHtml(caption)}</p>` : ""}${content}</div>`;
     const title = `<h2 id="${id}-title">${escapeHtml(label)}</h2>`;
@@ -1745,9 +1718,9 @@ function revealSection() {
 
 navigation.addEventListener("click", event => {
     const link = event.target.closest("a");
-    if (!link) return;
+    if (!link || !link.hash) return;
     const target = document.getElementById(link.hash.slice(1));
-    if (target.matches("details")) target.open = true;
+    if (target?.matches("details")) target.open = true;
     navigation.open = false;
 });
 
@@ -1781,28 +1754,6 @@ document.querySelectorAll('[role="tablist"]').forEach(tablist => {
         activate(buttons[next]);
         buttons[next].focus();
     });
-});
-
-const select = document.querySelector("#element-select");
-const detailSection = document.querySelector("#details");
-const elementCards = detailSection.querySelectorAll(".card");
-
-function selectElement(value) {
-    select.value = value;
-    elementCards.forEach(card => {
-        card.hidden = value !== "all" && card.id !== "element-" + value;
-        card.open = value !== "all" && !card.hidden;
-    });
-}
-
-select.addEventListener("change", () => selectElement(select.value));
-document.querySelector("#overview").addEventListener("click", event => {
-    const button = event.target.closest("[data-element]");
-    if (!button) return;
-    selectElement(button.dataset.element);
-    detailSection.open = true;
-    select.focus({ preventScroll: true });
-    detailSection.scrollIntoView({ block: "start" });
 });
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {

@@ -84,14 +84,9 @@
         return { done, all };
     }
 
-    // ===== قسم: مهامي هذا الأسبوع =====
-    const tasksSection = document.createElement("section");
-    tasksSection.className = "section";
-    tasksSection.id = "mytasks";
-    tasksSection.setAttribute("aria-labelledby", "mytasks-title");
-    tasksSection.innerHTML = `<h2 id="mytasks-title">مهامي هذا الأسبوع (للتأشير)</h2>
-        <div class="section-body">
-            <p class="caption">أشّري على ما أنجزتِ، ويُحفظ في هذا الجهاز فقط. للتوثيق الرسمي انسخي الملخص إلى الجدول الأسبوعي أو جدول المتابعة.</p>
+    // ===== مهام الأسبوع (داخل «ماذا أعمل الآن») =====
+    const tasksSection = document.getElementById("week-tasks");
+    tasksSection.innerHTML = `
             <div class="week-picker">
                 <button type="button" class="pick" data-step="-1" aria-label="الأسبوع السابق">→</button>
                 <div class="week-name" aria-live="polite"></div>
@@ -99,17 +94,37 @@
             </div>
             <div class="meter" role="progressbar" aria-label="نسبة إنجاز مهام الأسبوع" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="week-progress caption"></p>
-            <div class="task-list"></div>
+            <div class="task-list panel"></div>
             <div class="row-add">
                 <input type="text" id="new-task" placeholder="أضيفي مهمة مستجدة لهذا الأسبوع" aria-label="مهمة جديدة">
                 <button type="button" class="act" id="add-task">إضافة</button>
             </div>
             <div class="row-add">
-                <button type="button" class="act soft" id="copy-week">نسخ ملخص الأسبوع</button>
+                <button type="button" class="act soft" id="copy-week">نسخ ملخص الأسبوع للجدول</button>
                 <span class="board-save caption" role="status"></span>
-            </div>
-        </div>`;
-    document.getElementById("now").after(tasksSection);
+            </div>`;
+
+    // ===== شريط الأسابيع في رأس الصفحة =====
+    const strip = document.getElementById("strip");
+    function renderStrip() {
+        strip.innerHTML = WEEKS.map(w => {
+            const { done, all } = weekCount(w);
+            const pct = all ? Math.round(done * 100 / all) : 0;
+            const cls = ["wk", w === deviceWeek ? "cur" : "", deviceWeek && w < deviceWeek ? "done" : "", w === sel ? "sel" : ""].join(" ");
+            return `<button type="button" class="${cls}" role="listitem" data-w="${w}" aria-label="الأسبوع ${w}: ${escapeHtml(PROG[w])}، منجز ${pct}٪"><span class="n">${w}</span><span class="p">${escapeHtml(PROG[w])}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
+        }).join("");
+        document.getElementById("wk-num").textContent = sel;
+        document.getElementById("wk-prog").textContent = PROG[sel];
+        document.getElementById("wk-dates").textContent = WEEK_LABEL[sel] + (sel === deviceWeek ? " · الأسبوع الحالي" : "");
+    }
+    strip.addEventListener("click", event => {
+        const b = event.target.closest(".wk");
+        if (!b) return;
+        sel = Number(b.dataset.w);
+        renderTasks();
+        document.getElementById("agenda-tab-0")?.click();
+        document.getElementById("now").scrollIntoView({ block: "start" });
+    });
 
     function renderTasks() {
         const today = sel === deviceWeek ? " · الأسبوع الحالي" : "";
@@ -134,6 +149,7 @@
         meter.setAttribute("aria-valuenow", pct);
         meter.querySelector("i").style.width = pct + "%";
         tasksSection.querySelector(".week-progress").textContent = `أنجزتِ ${done} من ${all} (${pct}٪)`;
+        renderStrip();
     }
     tasksSection.addEventListener("click", event => {
         const step = event.target.closest("[data-step]");
@@ -177,20 +193,13 @@
     });
 
     // ===== قسم: حاسبة مؤشرات نور =====
-    const noorSection = document.createElement("section");
-    noorSection.className = "section";
-    noorSection.id = "noor-calc";
-    noorSection.setAttribute("aria-labelledby", "noor-calc-title");
+    const noorSection = document.getElementById("noor-calc");
     const FIELDS = [["stu", "عدد الطالبات"], ["vis", "زيارات أولياء الأمور"], ["cas", "دراسات الحالة"], ["pos", "رصد السلوك الإيجابي"], ["open", "حالات قيد المعالجة"]];
-    noorSection.innerHTML = `<h2 id="noor-calc-title">حاسبة مؤشرات نور</h2>
-        <div class="section-body">
-            <p class="caption">أدخلي الأرقام من تقارير نور (مثلًا كل خميس)، وتُحسب النسبة من عدد الطالبات. المستهدفات من الملف الاسترشادي (مساند وليس رسميًا). تُحفظ في هذا الجهاز فقط.</p>
-            <div class="noor-inputs">${FIELDS.map(([k, label]) => `
+    noorSection.className = "noor-grid";
+    noorSection.innerHTML = `<div class="panel noor-meters"></div>
+            <div class="panel"><div class="noor-inputs">${FIELDS.map(([k, label]) => `
                 <div><label for="noor-${k}">${label}</label><input type="number" inputmode="numeric" min="0" id="noor-${k}" data-noor="${k}"></div>`).join("")}</div>
-            <div class="noor-meters"></div>
-            <span class="board-save caption" role="status"></span>
-        </div>`;
-    document.getElementById("summary").after(noorSection);
+            <span class="board-save caption" role="status"></span></div>`;
     const TARGETS = [
         ["زيارات أولياء الأمور", "vis", 50, "تقارير > تقارير الإرشاد > سجل زيارات أولياء الأمور"],
         ["دراسات الحالة", "cas", 5, "تقارير > تقارير الطلاب > دراسة حالة الطالب"],
@@ -207,12 +216,12 @@
             return `<div class="noor-meter ${n ? (ok ? "ok" : "low") : ""}">
                 <div class="row-title"><strong>${title}</strong><b>${n ? pct.toFixed(pct < 10 ? 1 : 0) + "٪" : "–"}</b></div>
                 <div class="meter"><i style="width:${Math.min(100, pct)}%"></i><span class="target" style="inset-inline-start:${target}%" title="المستهدف ${target}٪"></span></div>
-                <small>المستهدف ${target}٪ · ${note} · نور: ${escapeHtml(path)}</small></div>`;
+                <small>المستهدف ${target}٪ · ${note}</small></div>`;
         }).join("");
         const open = Number(S.noor.open) || 0;
         html += `<div class="noor-meter ${open ? "low" : "ok"}">
             <div class="row-title"><strong>حالات قيد المعالجة</strong><b>${open}</b></div>
-            <small>المستهدف صفر · ${open ? "حدّثي هذه الحالات أو أغلقيها بناءً على نتيجة" : "لا حالات معلقة"} · نور: التوجيه الطلابي > مؤشر متابعة الطالب > قيد المعالجة</small></div>`;
+            <small>المستهدف صفر · ${open ? "حدّثي هذه الحالات أو أغلقيها بناءً على نتيجة" : "لا حالات معلقة"}</small></div>`;
         noorSection.querySelector(".noor-meters").innerHTML = html;
     }
     noorSection.querySelectorAll("[data-noor]").forEach(input => {
@@ -271,14 +280,8 @@
     appendixBody.insertAdjacentHTML("beforeend",
         `<h3>أعمال ليست من مهام الموجهة الطلابية</h3><p class="caption">بحسب الملف الاسترشادي. ما يخص عملها يُحوَّل إليها بالنماذج المعتمدة.</p>${list(notMine)}`);
 
-    // ===== روابط القائمة =====
-    const nav = document.getElementById("section-links");
-    nav.querySelector('a[href="#now"]').insertAdjacentHTML("afterend", '<a href="#mytasks">مهامي هذا الأسبوع (للتأشير)</a>');
-    nav.querySelector('a[href="#summary"]').insertAdjacentHTML("afterend", '<a href="#noor-calc">حاسبة مؤشرات نور</a>');
-
     renderTasks();
     renderNoor();
     renderEv();
     status("محفوظ في هذا الجهاز فقط");
-    if (location.hash === "#mytasks" || location.hash === "#noor-calc") document.querySelector(location.hash).scrollIntoView();
 })();
