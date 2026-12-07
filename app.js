@@ -797,6 +797,9 @@ const GROUPS = [
         ]
     }
 ];
+function itemsCount(n) {
+    return n === 1 ? "بند واحد" : n === 2 ? "بندان" : n >= 3 && n <= 10 ? n + " بنود" : n + " بندًا";
+}
 function mid(n) {
     return n < 10 ? "M00" + n : n < 100 ? "M0" + n : "M" + n;
 }
@@ -854,7 +857,7 @@ const AGENDA_NOW = [
     },
     {
         title: "إغلاق أسبوع الفئات الخاصة",
-        detail: "موعد الخطة انتهى أمس الخميس 5 ديسمبر، ولا شاهد بعد. يكفي الحصر واللقاء بالمستفيدات دون ذكر أسماء.",
+        detail: "انتهى موعد الخطة بنهاية الأسبوع 14 (الخميس 3 ديسمبر)، ولا شاهد بعد. يكفي الحصر واللقاء بالمستفيدات دون ذكر أسماء.",
         meta: "الأسبوع 14 · العنصر 4",
         tone: "warning"
     }
@@ -892,7 +895,7 @@ const AGENDA_LATE = [
     },
     {
         title: "رعاية ودعم الفئات الخاصة",
-        detail: "بلا شاهد؛ انتهى الموعد 5 ديسمبر.",
+        detail: "بلا شاهد؛ انتهى الموعد بنهاية الأسبوع 14 (الخميس 3 ديسمبر).",
         meta: "الأسبوع 14 · 29 نوفمبر – 5 ديسمبر 2026",
         tone: "warning"
     },
@@ -1058,7 +1061,7 @@ const CASE_ROWS = [
         },
         "حصر ولقاء وتنسيق مع جهة مختصة — بلا أسماء",
         "4",
-        "موعد الخطة انتهى 5 ديسمبر"
+        "انتهى موعد الخطة بنهاية الأسبوع 14 (3 ديسمبر)"
     ]
 ];
 const EVID_TYPES = "ملفات وصور، عقود الشراكة، خطة، تقارير، نماذج، سجلات";
@@ -1564,7 +1567,7 @@ function groupCard(group) {
         const id = ids[index];
         return [id, item, FORM_STATUS[id] || "لم تُسجَّل حالة", FORM_LINKS[id] || "لا يوجد"];
     });
-    const badges = [badge(group.items.length + " بندًا")];
+    const badges = [badge(itemsCount(group.items.length))];
     if (group.kind === "linked") badges.push(badge("العنصر " + group.el, "goal"));
     if (group.kind === "extra") badges.push(badge("خارج السلم"));
     if (group.kind === "na") badges.push(badge("غير منطبق"));
@@ -1643,14 +1646,24 @@ const localDay = [
     String(localDate.getDate()).padStart(2, "0"),
 ].join("-");
 const displayedDay = deviceWeek ? localDay : TODAY;
+function liveTodayLabel() {
+    try {
+        const greg = new Intl.DateTimeFormat("ar-SA-u-nu-latn", { calendar: "gregory", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(localDate);
+        const hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(localDate);
+        const week = deviceWeek ? "الأسبوع " + deviceWeek + " من الفصل الأول" : "خارج أسابيع الفصل الدراسي";
+        return "اليوم " + greg + " — " + hijri + " (تقويم أم القرى) — " + week;
+    } catch (e) {
+        return TODAY_LABEL;
+    }
+}
 const snapshot = "البيانات لقطة بتاريخ 6 ديسمبر 2026 وتتحدث عند إعادة النشر.";
 const sections = {
     now: {
-        caption: TODAY_LABEL + "، حسب جدول المتابعة آخر قراءة: " + READ_AT + ".",
+        caption: liveTodayLabel() + ". آخر قراءة لجدول المتابعة: " + READ_AT + ".",
         content: `<div class="callout"><strong>${deviceWeek ? "الأسبوع الحالي" : "أسبوع اللقطة"}: ${deviceWeek ?? CURRENT_WEEK} · ${WEEK_LABEL[deviceWeek ?? CURRENT_WEEK]}</strong><p>${snapshot}</p></div>
             <p>${SECTION_COPY.now.text}</p>
             ${tabs("agenda", "ماذا أعمل الآن", [
-                { name: "هذا الأسبوع", count: AGENDA_NOW.length, content: `<p class="caption">${weekText([CURRENT_WEEK])}</p>${agendaList(AGENDA_NOW)}` },
+                { name: "هذا الأسبوع", count: AGENDA_NOW.length, content: `<p class="caption">${weekText([CURRENT_WEEK])}${deviceWeek && deviceWeek !== CURRENT_WEEK ? " — هذه قائمة أسبوع اللقطة؛ لقائمة أسبوعك الحالي افتحي «مهامي هذا الأسبوع» أو أعيدي النشر بعد تحديث البيانات." : ""}</p>${agendaList(AGENDA_NOW)}` },
                 { name: "متأخر", count: AGENDA_LATE.length, content: agendaList(AGENDA_LATE) },
                 { name: "قادم", count: AGENDA_NEXT.length, content: agendaList(AGENDA_NEXT) },
             ])}`,
