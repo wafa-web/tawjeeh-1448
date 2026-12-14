@@ -936,6 +936,30 @@ async function saveToDrive(item) {
     form.remove();
     return "أُرسل التقرير إلى Google Drive، وستظهر نافذة تؤكد الحفظ.";
 }
+// زر مباشر في نموذج التقرير: يحفظ الصورة في «شواهدي»، ينزّلها، ويفتح مجلد البرنامج في Drive.
+const driveStatus = document.getElementById("drive-status");
+forms.report.querySelector('[data-action="drive"]').addEventListener("click", async () => {
+    const fields = readFields(forms.report);
+    const program = (fields.programTitle || "").trim() || "برنامج بدون اسم";
+    const date = fields.date || today();
+    // يُفتح المجلد فورًا مع الضغطة حتى لا يمنعه المتصفح.
+    const folderTab = window.open(driveFolderUrl(program), "_blank");
+    driveStatus.textContent = "جارٍ تجهيز صورة التقرير…";
+    buildReport();
+    try {
+        const blob = await paperToPng(paper.report);
+        const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
+        try { await evidencePut(item); } catch { /* يكفي التنزيل */ }
+        downloadBlob(blob, evidenceFileName(item));
+        driveStatus.textContent = folderTab
+            ? "نزلت الصورة، وفُتح مجلد البرنامج في Drive في تبويب جديد: اسحبي الصورة إليه."
+            : "نزلت الصورة. افتحي مجلد البرنامج في Drive واسحبيها إليه.";
+    } catch {
+        driveStatus.textContent = "تعذّر تحويل التقرير إلى صورة في هذا المتصفح. استخدمي «معاينة وطباعة / حفظ PDF».";
+    } finally {
+        paper.report.replaceChildren();
+    }
+});
 const paperDrive = document.getElementById("paper-drive");
 paperDrive.addEventListener("click", async () => {
     const message = await saveToDrive(lastSnapshot);
