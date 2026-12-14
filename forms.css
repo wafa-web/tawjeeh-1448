@@ -64,6 +64,27 @@
 .form-photos figure { margin: 0; display: grid; justify-items: start; gap: 0.3rem; }
 .form-photos img { width: 100%; height: 7rem; object-fit: contain; background: var(--surface-soft); }
 .print-paper { display: none; }
+.paper-bar { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--control-line); padding: 10px max(5vw, 16px); }
+.paper-actions { display: flex; flex-wrap: wrap; gap: 8px; max-width: 210mm; margin-inline: auto; }
+.paper-actions button { min-height: 44px; padding: 8px 16px; border-radius: 8px; border: 1px solid var(--control-line); background: var(--surface-soft); color: var(--ink); }
+.paper-actions button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.paper-hint { max-width: 210mm; margin: 8px auto 0; font-size: 14px; color: var(--muted); }
+body.previewing > :is(header, main) { display: none; }
+body.previewing[data-print=report] #report-paper,
+body.previewing[data-print=referral] #referral-paper {
+    display: block; max-width: 210mm; margin: 16px auto 40px; padding: 14mm 12mm; background: white; color: black;
+    box-shadow: 0 2px 14px #0002; border-radius: 4px; font-size: 15px; line-height: 1.6;
+}
+body.previewing .print-paper :is(h1, h2, th, td, p, li, strong) { color: black; }
+body.previewing .print-paper header { text-align: center; border-bottom: 1px solid; padding-bottom: 8px; margin-bottom: 12px; }
+body.previewing .print-paper h1 { font-size: 22px; }
+body.previewing .print-paper h2 { font-size: 17px; margin-block: 12px 4px; }
+body.previewing .print-paper table { min-width: 0; table-layout: fixed; }
+body.previewing .print-paper :is(th, td) { border: 1px solid #999; background: white; padding: 6px 8px; }
+body.previewing .print-paper th { width: 30%; }
+body.previewing .print-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+body.previewing .print-photos img { width: 100%; height: 140px; object-fit: contain; }
+body.previewing .print-signatures { border-top: 1px solid; margin-top: 16px; padding-top: 8px; }
 @media (min-width: 48rem) {
     .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -72,7 +93,8 @@
 
 @media print {
     :root, body { background: white; color: black; min-height: 0; }
-    body > :is(header, main) { display: none; }
+    body > :is(header, main), .paper-bar { display: none !important; }
+    body.previewing :is(#report-paper, #referral-paper) { margin: 0 !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; max-width: none !important; font-size: 11pt !important; }
     body[data-print=report] #report-paper,
     body[data-print=referral] #referral-paper { display: block; }
     .print-paper { font-size: 11pt; line-height: 1.5; }

@@ -741,8 +741,45 @@ window.addEventListener("beforeprint", () => {
     if (!printRequested) preparePrint();
 });
 window.addEventListener("afterprint", () => {
+    if (document.body.classList.contains("previewing")) return;
     paper.report.replaceChildren();
     paper.referral.replaceChildren();
+});
+
+// معاينة على الشاشة: تعمل حتى حين يمنع المتصفح نافذة الطباعة (مثل التطبيق المثبّت على الشاشة الرئيسية أو متصفح واتساب).
+const paperBar = document.getElementById("paper-bar");
+const paperHint = document.getElementById("paper-hint");
+const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+const PRINT_HINT = paperHint.textContent;
+function openPreview() {
+    preparePrint();
+    document.body.classList.add("previewing");
+    paperBar.hidden = false;
+    paperHint.textContent = standalone
+        ? "هذه معاينة التقرير. التطبيق المثبّت على الشاشة الرئيسية لا يسمح بالطباعة غالبًا: افتحي رابط «نماذجي» في المتصفح نفسه (Safari أو Chrome)، أو صوّري الشاشة. المسودة محفوظة وستجدينها هناك إذا كان المتصفح نفسه."
+        : PRINT_HINT;
+    window.scrollTo(0, 0);
+    document.getElementById("paper-print").focus({ preventScroll: true });
+}
+function closePreview() {
+    document.body.classList.remove("previewing");
+    paperBar.hidden = true;
+    paper.report.replaceChildren();
+    paper.referral.replaceChildren();
+    forms[activeTab]?.querySelector('[data-action="print"]')?.focus();
+}
+document.getElementById("paper-back").addEventListener("click", closePreview);
+document.getElementById("paper-print").addEventListener("click", () => {
+    printRequested = true;
+    let printed = true;
+    try {
+        if (typeof window.print === "function") window.print(); else printed = false;
+    } catch {
+        printed = false;
+    } finally {
+        printRequested = false;
+    }
+    if (!printed) paperHint.textContent = "هذا المتصفح لا يدعم الطباعة. افتحي الصفحة في Safari أو Chrome، أو صوّري الشاشة.";
 });
 
 function resetForm(name) {
@@ -791,6 +828,7 @@ for (const [name, form] of Object.entries(forms)) {
         if (name === "poster") previewTimer.schedule();
     });
     form.querySelector('[data-action="print"]').addEventListener("click", () => {
+        if (name !== "poster") { openPreview(); return; }
         preparePrint();
         printRequested = true;
         try {
