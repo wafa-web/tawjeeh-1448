@@ -135,3 +135,42 @@ body.previewing .print-signatures { border-top: 1px solid; margin-top: 16px; pad
     body[data-print=poster][data-poster-size=story] #poster-canvas { width: 150.5mm; }
     body[data-print=poster][data-poster-size=a4] #poster-canvas { width: 209.9mm; max-width: 100%; max-height: 296.9mm; }
 }
+
+/* ===== ألوان النموذج المطبوع: تيفاني ووردي هادئ مع ورود ===== */
+#report-paper, #referral-paper { --tf: #0abab5; --tf-soft: #e3f7f5; --pk: #f8c8dc; --pk-soft: #fdf1f6; --rose: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%3Cpath%20d%3D%22M60%2080C42%20100%2022%20106%206%20100c14-8%2030-16%2054-20z%22%20fill%3D%22%2381d8d0%22/%3E%3Cpath%20d%3D%22M60%2080c18%2020%2038%2026%2054%2020-14-8-30-16-54-20z%22%20fill%3D%22%233fbfb6%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2256%22%20r%3D%2230%22%20fill%3D%22%23fde4ee%22/%3E%3Ccircle%20cx%3D%2246%22%20cy%3D%2252%22%20r%3D%2217%22%20fill%3D%22%23f8c8dc%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2252%22%20r%3D%2217%22%20fill%3D%22%23f8c8dc%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2268%22%20r%3D%2217%22%20fill%3D%22%23f4b3cb%22/%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2250%22%20r%3D%2214%22%20fill%3D%22%23f4a6c1%22/%3E%3Cpath%20d%3D%22M60%2042c9%200%2013%209%206%2014-7%206-16-1-11-8%204-5%2011-3%2010%202%22%20fill%3D%22none%22%20stroke%3D%22%23d77a9d%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E"); }
+:is(#report-paper, #referral-paper) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+:is(#report-paper, #referral-paper) header {
+    position: relative; border: 0 !important; border-radius: 14px; padding: 14px 70px 12px !important;
+    background: linear-gradient(120deg, var(--tf-soft), #fff 50%, var(--pk-soft)) !important;
+    box-shadow: inset 0 0 0 1.5px var(--tf); margin-bottom: 14px !important;
+}
+:is(#report-paper, #referral-paper) header::before, :is(#report-paper, #referral-paper) header::after {
+    content: ""; position: absolute; top: 8px; width: 58px; height: 58px; background: var(--rose) center / contain no-repeat;
+}
+:is(#report-paper, #referral-paper) header::before { right: 8px; }
+:is(#report-paper, #referral-paper) header::after { left: 8px; transform: scaleX(-1); }
+:is(#report-paper, #referral-paper) header p { color: #3d6f6c !important; margin: 0 !important; }
+:is(#report-paper, #referral-paper) h1 { color: #0a7f7b !important; margin-top: 6px; }
+:is(#report-paper, #referral-paper) h2 { color: #0a8f8a !important; border-bottom: 2px solid var(--pk); padding-bottom: 2px; }
+:is(#report-paper, #referral-paper) h2::before { content: ""; display: inline-block; width: 16px; height: 16px; margin-inline-end: 6px; vertical-align: -2px; background: var(--rose) center / contain no-repeat; }
+:is(#report-paper, #referral-paper) :is(th, td) { border: 1px solid #9fdcd8 !important; }
+:is(#report-paper, #referral-paper) th { background: var(--tf-soft) !important; color: #0a6f6b !important; }
+:is(#report-paper, #referral-paper) tr:nth-child(even) td { background: var(--pk-soft) !important; }
+:is(#report-paper, #referral-paper) li::marker { color: #d77a9d; }
+:is(#report-paper, #referral-paper) .print-signatures {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; border-top: 2px solid var(--pk) !important;
+    margin-top: 22px !important; padding-top: 18px !important; break-inside: avoid;
+}
+:is(#report-paper, #referral-paper) .print-signatures::before {
+    content: ""; position: absolute; top: -15px; left: 50%; width: 28px; height: 28px; margin-left: -14px; background: #fff var(--rose) center / contain no-repeat;
+}
+.print-signatures .sign { text-align: center; }
+.print-signatures .sign strong { display: block; color: #0a7f7b !important; }
+.print-signatures .sign p { margin: 2px 0 !important; color: #222 !important; }
+.print-signatures .sign-wide { grid-column: 1 / -1; }
+@media print {
+    :is(#report-paper, #referral-paper) { font-size: 10.5pt !important; line-height: 1.4 !important; }
+    :is(#report-paper, #referral-paper) li + li { margin-top: 0 !important; }
+    :is(#report-paper, #referral-paper) :is(ol, ul) { margin-bottom: 1mm !important; }
+    :is(#report-paper, #referral-paper) :is(th, td) { padding: 1.2mm 2mm !important; }
+}

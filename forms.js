@@ -449,9 +449,19 @@ function printList(title, values, note = "", ordered = false) {
 function printSignatures(referral = false) {
     const footer = make("footer");
     footer.className = "print-signatures";
-    const roles = ["الموجهة الطلابية", "مديرة المدرسة"];
-    if (referral) roles.push("المستلمة / جهة الإحالة");
-    footer.append(...roles.map(role => make("p", role + ": ................    التوقيع: ........")));
+    const block = (role, name) => {
+        const cell = make("div");
+        cell.className = "sign";
+        cell.append(make("strong", role), make("p", name), make("p", "التوقيع: ...................."));
+        return cell;
+    };
+    // في الاتجاه من اليمين لليسار: الأولى على اليمين والثانية على اليسار.
+    footer.append(block("الموجهة الطلابية", "وفاء الطاسان"), block("مديرة المدرسة", "ندى الخضير"));
+    if (referral) {
+        const recipient = block("المستلمة / جهة الإحالة", "الاسم: ....................");
+        recipient.classList.add("sign-wide");
+        footer.append(recipient);
+    }
     return footer;
 }
 
