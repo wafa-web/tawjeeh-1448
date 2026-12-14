@@ -31,6 +31,7 @@
             <button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="true">تقرير تنفيذ برنامج</button>
             <button type="button" role="tab" id="tab-referral" aria-controls="referral" aria-selected="false" tabindex="-1">إحالة طالبة</button>
             <button type="button" role="tab" id="tab-poster" aria-controls="poster" aria-selected="false" tabindex="-1">تصميم إعلان للبرنامج</button>
+            <button type="button" role="tab" id="tab-evidence" aria-controls="evidence" aria-selected="false" tabindex="-1">شواهدي</button>
         </div>
 
         <section class="section" id="report" role="tabpanel" aria-labelledby="tab-report">
@@ -184,12 +185,22 @@
                 </figure>
             </div>
         </section>
+        <section class="section" id="evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
+            <h2>شواهدي: صور تقارير البرامج</h2>
+            <div class="section-body">
+                <p class="caption">كل مرة تضغطين «معاينة وطباعة / حفظ PDF» في تقرير البرنامج تُحفظ صورة التقرير هنا تلقائيًا، مصنّفة حسب البرنامج. الصور محفوظة في هذا المتصفح على هذا الجهاز فقط؛ نزّليها وارفعيها إلى مجلد الشواهد في Drive.</p>
+                <p class="caption" id="evidence-status" role="status"></p>
+                <div id="evidence-list"></div>
+            </div>
+        </section>
     </main>
     <div id="paper-bar" class="paper-bar" hidden>
         <div class="paper-actions">
             <button type="button" class="primary" id="paper-print">طباعة / حفظ PDF</button>
             <button type="button" id="paper-back">→ رجوع للتعديل</button>
+            <button type="button" id="paper-image" hidden>تنزيل صورة التقرير</button>
         </div>
+        <p class="paper-saved" id="paper-saved" role="status"></p>
         <p class="paper-hint" id="paper-hint">هذه معاينة التقرير. لحفظه PDF اضغطي «طباعة / حفظ PDF» ثم اختاري «حفظ بتنسيق PDF». على الآيفون: من نافذة الطباعة اضغطي زر المشاركة ثم «حفظ في الملفات».</p>
     </div>
     <article id="report-paper" class="print-paper"></article>

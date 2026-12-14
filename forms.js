@@ -107,6 +107,7 @@ const panels = {
     report: document.getElementById("report"),
     referral: document.getElementById("referral"),
     poster: document.getElementById("poster"),
+    evidence: document.getElementById("evidence"),
 };
 const dateDescriptions = {
     report: document.getElementById("report-date"),
@@ -114,7 +115,7 @@ const dateDescriptions = {
     poster: document.getElementById("poster-date"),
 };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
-const forms = Object.fromEntries(Object.entries(panels).map(([name, panel]) => [name, panel.querySelector("form")]));
+const forms = Object.fromEntries(Object.entries(panels).filter(([name]) => name !== "evidence").map(([name, panel]) => [name, panel.querySelector("form")]));
 const reportGroups = {
     methods: document.getElementById("methods"),
     objectives: document.getElementById("objectives"),
@@ -145,6 +146,7 @@ function activateTab(name) {
     });
     document.body.dataset.print = activeTab;
     if (activeTab === "poster") drawPoster();
+    if (activeTab === "evidence") renderEvidence();
 }
 
 function selectTab(tab) {
@@ -770,6 +772,10 @@ function openPreview() {
         : PRINT_HINT;
     window.scrollTo(0, 0);
     document.getElementById("paper-print").focus({ preventScroll: true });
+    paperImage.hidden = true;
+    paperSaved.textContent = "";
+    lastSnapshot = null;
+    if (activeTab === "report") saveReportEvidence();
 }
 function closePreview() {
     document.body.classList.remove("previewing");
@@ -779,6 +785,163 @@ function closePreview() {
     forms[activeTab]?.querySelector('[data-action="print"]')?.focus();
 }
 document.getElementById("paper-back").addEventListener("click", closePreview);
+
+// ===== شواهدي: صورة كل تقرير تُحفظ مصنّفة حسب البرنامج (IndexedDB في هذا المتصفح) =====
+const paperImage = document.getElementById("paper-image");
+const paperSaved = document.getElementById("paper-saved");
+let lastSnapshot = null;
+const EVIDENCE_DB = "tawjeeh1448-evidence";
+function evidenceDb() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(EVIDENCE_DB, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore("items", { keyPath: "id" });
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+}
+async function evidenceTx(mode, work) {
+    const db = await evidenceDb();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction("items", mode);
+        const result = work(tx.objectStore("items"));
+        tx.oncomplete = () => resolve(result?.result ?? result);
+        tx.onerror = () => reject(tx.error);
+    });
+}
+const evidenceAll = () => evidenceTx("readonly", store => store.getAll());
+const evidencePut = item => evidenceTx("readwrite", store => store.put(item));
+const evidenceDelete = id => evidenceTx("readwrite", store => store.delete(id));
+
+function collectCss() {
+    let css = "";
+    for (const sheet of document.styleSheets) {
+        try { css += [...sheet.cssRules].map(rule => rule.cssText).join("\n"); } catch { /* خط خارجي لا يُقرأ */ }
+    }
+    return css;
+}
+// يرسم ورقة التقرير صورةً PNG بعرض A4 تقريبًا، بخطوط المتصفح نفسه حتى تبقى الحروف العربية متصلة.
+async function paperToPng(source) {
+    const width = 794;
+    const holder = make("div");
+    holder.className = "snapshot-root";
+    holder.style.cssText = "position:fixed;top:0;left:-20000px;width:" + width + "px";
+    const clone = source.cloneNode(true);
+    holder.append(clone);
+    document.body.append(holder);
+    const height = Math.ceil(holder.getBoundingClientRect().height) + 24;
+    holder.remove();
+    holder.removeAttribute("style");
+    const xhtml = new XMLSerializer().serializeToString(holder);
+    const scale = 2;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">` +
+        `<foreignObject x="0" y="0" width="${width}" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="width:${width}px">` +
+        `<style>${collectCss().replace(/<\/style/gi, "")}</style>${xhtml}</div></foreignObject></svg>`;
+    const image = new Image();
+    image.decoding = "sync";
+    await new Promise((resolve, reject) => {
+        image.onload = resolve;
+        image.onerror = () => reject(new Error("svg"));
+        image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    });
+    const canvas = make("canvas");
+    canvas.width = width * scale;
+    canvas.height = height * scale;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("blob")), "image/png"));
+}
+const safeName = text => String(text || "").replace(/[\\/:*?"<>|]+/g, "-").trim();
+function evidenceFileName(item) {
+    return `شواهد - ${safeName(item.program)} - ${item.date || "بدون تاريخ"}.png`;
+}
+async function saveReportEvidence() {
+    const fields = readFields(forms.report);
+    const program = (fields.programTitle || "").trim() || "برنامج بدون اسم";
+    const date = fields.date || today();
+    paperSaved.textContent = "جارٍ حفظ صورة التقرير في «شواهدي»…";
+    try {
+        const blob = await paperToPng(paper.report);
+        const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
+        lastSnapshot = item;
+        paperImage.hidden = false;
+        try {
+            await evidencePut(item);
+            paperSaved.textContent = `حُفظت صورة التقرير في «شواهدي» ضمن: ${program}.`;
+        } catch {
+            paperSaved.textContent = "تعذّر الحفظ في هذا المتصفح، لكن يمكنكِ تنزيل الصورة.";
+        }
+    } catch {
+        paperSaved.textContent = "هذا المتصفح لا يدعم تحويل التقرير إلى صورة. استخدمي «طباعة / حفظ PDF».";
+    }
+}
+function downloadBlob(blob, name) {
+    const link = make("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = name;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+}
+paperImage.addEventListener("click", () => { if (lastSnapshot) downloadBlob(lastSnapshot.blob, evidenceFileName(lastSnapshot)); });
+
+const evidenceList = document.getElementById("evidence-list");
+const evidenceStatus = document.getElementById("evidence-status");
+let evidenceUrls = [];
+async function renderEvidence() {
+    evidenceUrls.forEach(url => URL.revokeObjectURL(url));
+    evidenceUrls = [];
+    let items = [];
+    try { items = await evidenceAll(); } catch { evidenceStatus.textContent = "هذا المتصفح لا يسمح بحفظ الشواهد."; return; }
+    if (!items.length) {
+        evidenceStatus.textContent = "لا توجد صور بعد. افتحي «تقرير تنفيذ برنامج» واضغطي «معاينة وطباعة / حفظ PDF».";
+        evidenceList.replaceChildren();
+        return;
+    }
+    const groups = new Map();
+    items.sort((a, b) => (b.date || "").localeCompare(a.date || "")).forEach(item => {
+        if (!groups.has(item.program)) groups.set(item.program, []);
+        groups.get(item.program).push(item);
+    });
+    evidenceStatus.textContent = `${items.length} صورة في ${groups.size} برنامج.`;
+    evidenceList.replaceChildren(...[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], "ar")).map(([program, list]) => {
+        const box = make("details");
+        box.className = "evidence-group";
+        box.open = true;
+        box.append(make("summary", `${program} (${list.length})`));
+        const grid = make("div");
+        grid.className = "evidence-grid";
+        list.forEach(item => {
+            const card = make("figure");
+            const url = URL.createObjectURL(item.blob);
+            evidenceUrls.push(url);
+            const img = make("img");
+            img.src = url;
+            img.alt = "تقرير " + program + " " + (item.date || "");
+            const caption = make("figcaption", dateParts(item.date).join(" · "));
+            const actions = make("div");
+            actions.className = "form-actions";
+            const download = make("button", "تنزيل");
+            download.type = "button";
+            download.className = "primary";
+            download.addEventListener("click", () => downloadBlob(item.blob, evidenceFileName(item)));
+            const remove = make("button", "حذف");
+            remove.type = "button";
+            remove.addEventListener("click", async () => {
+                if (!window.confirm("حذف صورة هذا التقرير من شواهدي؟")) return;
+                await evidenceDelete(item.id);
+                renderEvidence();
+            });
+            actions.append(download, remove);
+            card.append(img, caption, actions);
+            grid.append(card);
+        });
+        box.append(grid);
+        return box;
+    }));
+}
 document.getElementById("paper-print").addEventListener("click", () => {
     printRequested = true;
     let printed = true;
