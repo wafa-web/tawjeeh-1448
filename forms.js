@@ -773,6 +773,7 @@ function openPreview() {
     window.scrollTo(0, 0);
     document.getElementById("paper-print").focus({ preventScroll: true });
     paperImage.hidden = true;
+    paperDrive.hidden = true;
     paperSaved.textContent = "";
     lastSnapshot = null;
     if (activeTab === "report") saveReportEvidence();
@@ -866,6 +867,7 @@ async function saveReportEvidence() {
         const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
         lastSnapshot = item;
         paperImage.hidden = false;
+        paperDrive.hidden = false;
         try {
             await evidencePut(item);
             paperSaved.textContent = `حُفظت صورة التقرير في «شواهدي» ضمن: ${program}.`;
@@ -886,6 +888,59 @@ function downloadBlob(blob, name) {
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
 }
 paperImage.addEventListener("click", () => { if (lastSnapshot) downloadBlob(lastSnapshot.blob, evidenceFileName(lastSnapshot)); });
+
+// ===== حفظ في Google Drive =====
+// رابط أداة الحفظ (Google Apps Script) المنشورة في حساب وفاء بوصول «أنا فقط». فارغ = حفظ نصف تلقائي.
+const DRIVE_SAVE_URL = "";
+const DRIVE_FOLDERS = [
+    [/الغياب|التأخر|الانضباط/, "1Aqc_6FxFyLWwEhLaTxLb79F4p947OKqd"],
+    [/الدافعية|التحصيل/, "1Q6qsiwL7TsbtVwHEl0S6Nlaln0Fc_Bpm"],
+    [/الفئات الخاصة|الاحتياجات/, "1ii5Ume32Y7sFG7Y7jY5eUB0Qy8T5_hSU"],
+    [/القيم|السلوك الإيجابي/, "1fIUjJArqqE3KRAULmhO9wu3MDXVdpFji"],
+    [/الأزمات|رفق|التنمر|الصحة النفسية/, "1hWbLyQqH47eFxI9kdWl3SepQ4fbHcndW"],
+    [/المهني|التعليمي/, "1lwQvcnjwCattBsL9NU0hvYV4pCpchwJi"],
+    [/المتفوقات|الموهوبات|التفوق/, "1Fbsh9L72NRwMZGzI936JAxLqpfiGj3vh"],
+    [/الاختبارات|المتأخرات|المتأخرين/, "1pnz3CaXDbeut1ex7pnWF52tO6lwJDam2"],
+    [/الأسرة|أولياء الأمور/, "11VbDkfMHUjeb7Gsqvey5flwGO4UPXNKq"],
+];
+const driveFolderUrl = program => "https://drive.google.com/drive/folders/" +
+    ((DRIVE_FOLDERS.find(([pattern]) => pattern.test(program)) || [, "1nx77eE4USeTHUyqkzJHpyjiRxE2imTmP"])[1]);
+const blobToDataUrl = blob => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+});
+async function saveToDrive(item) {
+    if (!item) return;
+    if (!DRIVE_SAVE_URL) {
+        downloadBlob(item.blob, evidenceFileName(item));
+        window.open(driveFolderUrl(item.program), "_blank", "noopener");
+        return "نُزّلت الصورة وفُتح مجلد البرنامج في Drive: اسحبي الصورة إليه.";
+    }
+    const form = make("form");
+    form.method = "POST";
+    form.action = DRIVE_SAVE_URL;
+    form.target = "_blank";
+    form.acceptCharset = "UTF-8";
+    form.hidden = true;
+    for (const [name, value] of [["program", item.program], ["date", item.date], ["png", await blobToDataUrl(item.blob)]]) {
+        const input = make("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        form.append(input);
+    }
+    document.body.append(form);
+    form.submit();
+    form.remove();
+    return "أُرسل التقرير إلى Google Drive، وستظهر نافذة تؤكد الحفظ.";
+}
+const paperDrive = document.getElementById("paper-drive");
+paperDrive.addEventListener("click", async () => {
+    const message = await saveToDrive(lastSnapshot);
+    if (message) paperSaved.textContent = message;
+});
 
 const evidenceList = document.getElementById("evidence-list");
 const evidenceStatus = document.getElementById("evidence-status");
@@ -934,7 +989,10 @@ async function renderEvidence() {
                 await evidenceDelete(item.id);
                 renderEvidence();
             });
-            actions.append(download, remove);
+            const drive = make("button", "حفظ في Drive");
+            drive.type = "button";
+            drive.addEventListener("click", async () => { evidenceStatus.textContent = await saveToDrive(item); });
+            actions.append(download, drive, remove);
             card.append(img, caption, actions);
             grid.append(card);
         });
