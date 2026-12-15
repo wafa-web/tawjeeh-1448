@@ -203,3 +203,13 @@ body.previewing .print-signatures { border-top: 1px solid; margin-top: 16px; pad
 @media print { .snapshot-root { display: none !important; } }
 .paper-actions button.drive { background: #e3f7f5; border-color: #0abab5; color: #0a6f6b; font-weight: 600; }
 .form-grid button.drive { background: #e3f7f5; border-color: #0abab5; color: #0a6f6b; font-weight: 600; }
+
+/* ربط الشواهد بمؤشرات التقويم الخارجي */
+.ev-link { max-width: 210mm; margin: 6px auto 0; font-size: 14px; }
+.ev-link:empty { display: none; }
+.ev-link-line { margin: 0 0 4px; font-weight: 600; }
+.ev-chip { display: inline-block; margin: 2px 4px 2px 0; padding: 2px 10px; border-radius: 12px; background: var(--accent-soft); color: #075f5c; border: 1px solid var(--tiffany); font-weight: 700; font-size: 13px; }
+.ev-link-edit > summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--accent); font-weight: 600; }
+.ev-link-options { display: grid; gap: 2px; padding: 4px 0; }
+.ev-link-options .choice { min-height: 40px; }
+.evidence-grid figure .ev-link { margin: 0 0 6px; font-size: 13px; max-width: none; }

@@ -717,6 +717,24 @@ function drawPoster() {
     }, 34, 700);
 }
 
+// الإعلان الذي تنزّله وفاء يُحفظ أيضًا في «شواهدي» ويُصنَّف تحت مؤشر التقويم الخارجي المناسب.
+async function saveAnnouncementEvidence(blob) {
+    const fields = readFields(forms.poster);
+    const library = programs.get(fields.program);
+    const title = (fields.title || "").trim() || "إعلان بدون عنوان";
+    const program = library ? library.name : title;
+    const date = fields.date || today();
+    const item = { id: "إعلان|" + title + "|" + date, kind: "poster", program, title, date, blob, saved: Date.now() };
+    try {
+        await evidencePut(item);
+        const record = linkEvidence(item, "poster", title);
+        return record.ids.length
+            ? "حُفظ الإعلان في «شواهدي» وصُنِّف تحت: " + record.ids.map(indicatorLabel).join("، ") + " (يمكنكِ تغييره من «شواهدي»)."
+            : "حُفظ الإعلان في «شواهدي». لم يُطابَق مؤشر تلقائيًا؛ اختاري مؤشره من «شواهدي».";
+    } catch {
+        return "";
+    }
+}
 const previewTimer = debounce(drawPoster, 100);
 
 document.getElementById("download-poster").addEventListener("click", () => {
@@ -726,7 +744,7 @@ document.getElementById("download-poster").addEventListener("click", () => {
         return;
     }
     drawPoster();
-    canvas.toBlob(blob => {
+    canvas.toBlob(async blob => {
         if (!blob) {
             posterStatus.textContent = "تعذّر إنشاء الصورة.";
             return;
@@ -738,6 +756,7 @@ document.getElementById("download-poster").addEventListener("click", () => {
         link.click();
         link.remove();
         setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        posterStatus.textContent = await saveAnnouncementEvidence(blob);
     }, "image/png");
 });
 
@@ -790,6 +809,7 @@ document.getElementById("paper-back").addEventListener("click", closePreview);
 // ===== شواهدي: صورة كل تقرير تُحفظ مصنّفة حسب البرنامج (IndexedDB في هذا المتصفح) =====
 const paperImage = document.getElementById("paper-image");
 const paperSaved = document.getElementById("paper-saved");
+const paperLink = document.getElementById("paper-link");
 let lastSnapshot = null;
 const EVIDENCE_DB = "tawjeeh1448-evidence";
 function evidenceDb() {
@@ -812,6 +832,142 @@ async function evidenceTx(mode, work) {
 const evidenceAll = () => evidenceTx("readonly", store => store.getAll());
 const evidencePut = item => evidenceTx("readwrite", store => store.put(item));
 const evidenceDelete = id => evidenceTx("readwrite", store => store.delete(id));
+
+// ===== ربط الشواهد بمؤشرات التقويم الخارجي =====
+// كل شاهد يُحفظ هنا (تقرير أو إعلان) يُصنَّف تلقائيًا تحت المؤشر الأنسب من مؤشرات التقويم المدرسي في الصفحة الرئيسية،
+// وتُحفظ أرقام المؤشرات (S1…S7) في localStorage بمفتاح مشترك تقرؤه الصفحة الرئيسية (board.js).
+// أسماء المؤشرات منسوخة حرفيًا من بيانات الصفحة الرئيسية (IND في app.js)؛ والكلمات المفتاحية مأخوذة من أسماء برامجها ونصوصها.
+const EVIDENCE_LINKS_KEY = "tawjeeh1448.evlinks.v1";
+const EXT_INDICATORS = [
+    { id: "S1", short: "المناخ الآمن", name: "توفر المدرسة مناخًا آمنًا للتعلم والنمو نفسيًا واجتماعيًا",
+      strong: ["رفق","تنمر","عنف","إيذاء","الأزمات","الطارئة","الصحة النفسية","الوقاية النفسية","التوافق","التكيف","التهيئة"],
+      weak: ["المجلس الطلابي","الوقائي"] },
+    { id: "S2", short: "نشر قواعد السلوك", name: "تنشر المدرسة قواعد السلوك والمواظبة",
+      strong: ["قواعد السلوك","المواظبة","عقد الالتزام","مجالس أولياء","مجلس أولياء"],
+      weak: ["الانضباط","الغياب","التأخر","السلوك الإيجابي","صباحي"] },
+    { id: "S3", short: "برامج السلوك الإيجابي", name: "توفر المدرسة برامج وأنشطة تربوية داعمة للسلوك الإيجابي",
+      strong: ["السلوك الإيجابي","تعزيز","الفئات الخاصة","الاحتياجات","المهارات","الاحتفاء","الخريج"],
+      weak: ["المجلس الطلابي","التكريم","المتفوق","الموهوب","الدافعية"] },
+    { id: "S4", short: "مشاركة الأسرة", name: "تعزز المدرسة مشاركة الأسرة في تعلم أبنائهم والتحضير لمستقبلهم",
+      strong: ["أسرة","أسري","أولياء الأمور","الشراكة","المهني","التعليمي","الخريج"],
+      weak: ["مجلس أولياء","مجالس أولياء","التكريم"] },
+    { id: "S5", short: "القيم والهوية الوطنية", name: "يظهر المتعلمون الاعتزاز بالقيم والهوية الوطنية",
+      strong: ["القيم","الهوية","الوطني","اليوم الوطني","التأسيس","ألعاب","إنترنت"],
+      weak: ["المجلس الطلابي","السلوك الإيجابي","تعزيز"] },
+    { id: "S6", short: "الممارسات الصحية", name: "يظهر المتعلمون التزامًا بالممارسات الصحية السليمة",
+      strong: ["الصحية","الصحة","السلامة","الموجهة الصحية","الوعي الصحي"],
+      weak: ["الوقاية","النفسية","الفئات الخاصة"] },
+    { id: "S7", short: "الالتزام بقواعد السلوك", name: "يلتزم المتعلمون بقواعد السلوك والانضباط المدرسي",
+      strong: ["الغياب","التأخر","الانضباط","قواعد السلوك","المواظبة","متكرر","الخطط العلاجية"],
+      weak: ["السلوك الإيجابي","المجالس"] },
+];
+const normalizeArabic = text => String(text || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+function classifyEvidence(text) {
+    const haystack = normalizeArabic(text);
+    const scored = EXT_INDICATORS.map(indicator => {
+        let score = 0;
+        indicator.strong.forEach(word => { if (haystack.includes(normalizeArabic(word))) score += 3; });
+        indicator.weak.forEach(word => { if (haystack.includes(normalizeArabic(word))) score += 1; });
+        return { id: indicator.id, score };
+    }).filter(entry => entry.score >= 2).sort((a, b) => b.score - a.score);
+    if (!scored.length) return [];
+    return scored.filter(entry => entry.score >= scored[0].score * 0.6).slice(0, 3).map(entry => entry.id);
+}
+function readEvidenceLinks() {
+    try {
+        const value = JSON.parse(localStorage.getItem(EVIDENCE_LINKS_KEY) || "{}");
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+}
+function writeEvidenceLinks(links) {
+    try { localStorage.setItem(EVIDENCE_LINKS_KEY, JSON.stringify(links)); } catch { /* التخزين ممتلئ أو ممنوع */ }
+}
+// يربط الشاهد بمؤشر: تصنيف تلقائي، إلا إن كانت وفاء قد غيّرته بنفسها من قبل فيبقى اختيارها.
+function linkEvidence(item, kind, title) {
+    const links = readEvidenceLinks();
+    const previous = links[item.id];
+    const meta = { kind, program: item.program, title: title || item.program, date: item.date, saved: item.saved };
+    links[item.id] = previous && previous.auto === false
+        ? { ...previous, ...meta }
+        : { ...meta, ids: classifyEvidence([item.program, title].join(" ")), auto: true };
+    writeEvidenceLinks(links);
+    return links[item.id];
+}
+function unlinkEvidence(id) {
+    const links = readEvidenceLinks();
+    if (!(id in links)) return;
+    delete links[id];
+    writeEvidenceLinks(links);
+}
+function setEvidenceIndicators(id, ids) {
+    const links = readEvidenceLinks();
+    if (!links[id]) return;
+    links[id].ids = ids;
+    links[id].auto = false;
+    writeEvidenceLinks(links);
+}
+// شواهد حُفظت قبل هذا التحديث بلا ربط: تُصنَّف الآن تلقائيًا. وروابط شواهد لم تعد موجودة تُزال.
+function syncEvidenceLinks(items) {
+    const links = readEvidenceLinks();
+    const present = new Set(items.map(item => item.id));
+    let changed = false;
+    items.forEach(item => {
+        if (links[item.id]) return;
+        links[item.id] = {
+            kind: item.kind || "report", program: item.program, title: item.title || item.program, date: item.date, saved: item.saved,
+            ids: classifyEvidence([item.program, item.title].join(" ")), auto: true,
+        };
+        changed = true;
+    });
+    Object.keys(links).forEach(id => { if (!present.has(id)) { delete links[id]; changed = true; } });
+    if (changed) writeEvidenceLinks(links);
+}
+const indicatorLabel = id => {
+    const indicator = EXT_INDICATORS.find(entry => entry.id === id);
+    return indicator ? id + " · " + indicator.short : id;
+};
+// يعرض تحت الشاهد: المؤشر الذي صُنِّف تحته، وزر «تغيير المؤشر» بقائمة المؤشرات السبعة.
+function renderLinkEditor(container, id) {
+    container.replaceChildren();
+    container.className = "ev-link";
+    const record = readEvidenceLinks()[id];
+    if (!record) return;
+    const line = make("p", record.ids.length
+        ? (record.auto ? "صُنِّف تلقائيًا تحت مؤشر التقويم الخارجي: " : "المؤشر الذي اخترتِه: ")
+        : "لم يُطابَق مؤشر تلقائيًا، اختاري المؤشر المناسب.");
+    line.className = "ev-link-line";
+    record.ids.forEach(indicatorId => {
+        const chip = make("span", indicatorLabel(indicatorId));
+        chip.className = "ev-chip";
+        chip.title = EXT_INDICATORS.find(entry => entry.id === indicatorId)?.name || "";
+        line.append(chip);
+    });
+    const editor = make("details");
+    editor.className = "ev-link-edit";
+    editor.open = !record.ids.length;
+    editor.append(make("summary", "تغيير المؤشر"));
+    const group = make("div");
+    group.className = "ev-link-options";
+    EXT_INDICATORS.forEach(indicator => {
+        const label = make("label");
+        label.className = "choice";
+        const box = make("input");
+        box.type = "checkbox";
+        box.value = indicator.id;
+        box.checked = record.ids.includes(indicator.id);
+        box.addEventListener("change", () => {
+            const chosen = [...group.querySelectorAll("input:checked")].map(input => input.value);
+            setEvidenceIndicators(id, chosen);
+            renderLinkEditor(container, id);
+            container.querySelector(".ev-link-edit").open = true;
+        });
+        label.append(box, " " + indicatorLabel(indicator.id));
+        label.title = indicator.name;
+        group.append(label);
+    });
+    editor.append(group);
+    container.append(line, editor);
+}
 
 function collectCss() {
     let css = "";
@@ -855,13 +1011,14 @@ async function paperToPng(source) {
 }
 const safeName = text => String(text || "").replace(/[\\/:*?"<>|]+/g, "-").trim();
 function evidenceFileName(item) {
-    return `شواهد - ${safeName(item.program)} - ${item.date || "بدون تاريخ"}.png`;
+    return `${item.kind === "poster" ? "إعلان" : "شواهد"} - ${safeName(item.program)} - ${item.date || "بدون تاريخ"}.png`;
 }
 async function saveReportEvidence() {
     const fields = readFields(forms.report);
     const program = (fields.programTitle || "").trim() || "برنامج بدون اسم";
     const date = fields.date || today();
     paperSaved.textContent = "جارٍ حفظ صورة التقرير في «شواهدي»…";
+    paperLink.replaceChildren();
     try {
         const blob = await paperToPng(paper.report);
         const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
@@ -870,7 +1027,9 @@ async function saveReportEvidence() {
         paperDrive.hidden = false;
         try {
             await evidencePut(item);
+            linkEvidence(item, "report", program);
             paperSaved.textContent = `حُفظت صورة التقرير في «شواهدي» ضمن: ${program}.`;
+            renderLinkEditor(paperLink, item.id);
         } catch {
             paperSaved.textContent = "تعذّر الحفظ في هذا المتصفح، لكن يمكنكِ تنزيل الصورة.";
         }
@@ -949,11 +1108,14 @@ forms.report.querySelector('[data-action="drive"]').addEventListener("click", as
     try {
         const blob = await paperToPng(paper.report);
         const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
-        try { await evidencePut(item); } catch { /* يكفي التنزيل */ }
+        let linked = null;
+        try { await evidencePut(item); linked = linkEvidence(item, "report", program); } catch { /* يكفي التنزيل */ }
         downloadBlob(blob, evidenceFileName(item));
-        driveStatus.textContent = folderTab
+        driveStatus.textContent = (folderTab
             ? "نزلت الصورة، وفُتح مجلد البرنامج في Drive في تبويب جديد: اسحبي الصورة إليه."
-            : "نزلت الصورة. افتحي مجلد البرنامج في Drive واسحبيها إليه.";
+            : "نزلت الصورة. افتحي مجلد البرنامج في Drive واسحبيها إليه.") +
+            (linked ? (linked.ids.length ? " وصُنِّف الشاهد تحت: " + linked.ids.map(indicatorLabel).join("، ") + " (غيّريه من «شواهدي»)."
+                : " ولم يُطابَق مؤشر تلقائيًا؛ اختاري مؤشره من «شواهدي».") : "");
     } catch {
         driveStatus.textContent = "تعذّر تحويل التقرير إلى صورة في هذا المتصفح. استخدمي «معاينة وطباعة / حفظ PDF».";
     } finally {
@@ -974,8 +1136,10 @@ async function renderEvidence() {
     evidenceUrls = [];
     let items = [];
     try { items = await evidenceAll(); } catch { evidenceStatus.textContent = "هذا المتصفح لا يسمح بحفظ الشواهد."; return; }
+    syncEvidenceLinks(items);
     if (!items.length) {
         evidenceStatus.textContent = "لا توجد صور بعد. افتحي «تقرير تنفيذ برنامج» واضغطي «معاينة وطباعة / حفظ PDF».";
+        syncEvidenceLinks([]);
         evidenceList.replaceChildren();
         return;
     }
@@ -984,7 +1148,8 @@ async function renderEvidence() {
         if (!groups.has(item.program)) groups.set(item.program, []);
         groups.get(item.program).push(item);
     });
-    evidenceStatus.textContent = `${items.length} صورة في ${groups.size} برنامج.`;
+    const linkedCount = items.filter(item => (readEvidenceLinks()[item.id]?.ids || []).length).length;
+    evidenceStatus.textContent = `${items.length} صورة في ${groups.size} برنامج. المرتبط منها بمؤشرات التقويم الخارجي: ${linkedCount}.`;
     evidenceList.replaceChildren(...[...groups.entries()].sort((a, b) => a[0].localeCompare(b[0], "ar")).map(([program, list]) => {
         const box = make("details");
         box.className = "evidence-group";
@@ -998,8 +1163,10 @@ async function renderEvidence() {
             evidenceUrls.push(url);
             const img = make("img");
             img.src = url;
-            img.alt = "تقرير " + program + " " + (item.date || "");
-            const caption = make("figcaption", dateParts(item.date).join(" · "));
+            img.alt = (item.kind === "poster" ? "إعلان " : "تقرير ") + program + " " + (item.date || "");
+            const caption = make("figcaption", (item.kind === "poster" ? "إعلان · " : "") + dateParts(item.date).join(" · "));
+            const linkBox = make("div");
+            renderLinkEditor(linkBox, item.id);
             const actions = make("div");
             actions.className = "form-actions";
             const download = make("button", "تنزيل");
@@ -1009,15 +1176,16 @@ async function renderEvidence() {
             const remove = make("button", "حذف");
             remove.type = "button";
             remove.addEventListener("click", async () => {
-                if (!window.confirm("حذف صورة هذا التقرير من شواهدي؟")) return;
+                if (!window.confirm("حذف هذا الشاهد من شواهدي؟ سيُزال أيضًا من مؤشر التقويم الخارجي المرتبط به.")) return;
                 await evidenceDelete(item.id);
+                unlinkEvidence(item.id);
                 renderEvidence();
             });
             const drive = make("button", "حفظ في Drive");
             drive.type = "button";
             drive.addEventListener("click", async () => { evidenceStatus.textContent = await saveToDrive(item); });
             actions.append(download, drive, remove);
-            card.append(img, caption, actions);
+            card.append(img, caption, linkBox, actions);
             grid.append(card);
         });
         box.append(grid);

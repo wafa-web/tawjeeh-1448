@@ -106,12 +106,16 @@
 
     // ===== شريط الأسابيع في رأس الصفحة =====
     const strip = document.getElementById("strip");
+    // أسبوع «نُفذ»: كل برامجه في الخطة لها إدخال منفَّذ في سجل المنجزات (done-log.json) في هذا الأسبوع (الإذاعات لا تكفي وحدها).
+    const weekExecuted = w => (WEEK_PROGRAMS[w] || []).length > 0 && WEEK_PROGRAMS[w].every(p =>
+        DONE.entries.some(e => e.program === p && e.week === w && e.type !== "إذاعة"));
     function renderStrip() {
         strip.innerHTML = WEEKS.map(w => {
             const { done, all } = weekCount(w);
             const pct = all ? Math.round(done * 100 / all) : 0;
-            const cls = ["wk", w === deviceWeek ? "cur" : "", deviceWeek && w < deviceWeek ? "done" : "", w === sel ? "sel" : ""].join(" ");
-            return `<button type="button" class="${cls}" role="listitem" data-w="${w}" aria-label="الأسبوع ${w}: ${escapeHtml(PROG[w])}، منجز ${pct}٪"><span class="n">${w}</span><span class="p">${escapeHtml(PROG[w])}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
+            const ran = weekExecuted(w);
+            const cls = ["wk", w === deviceWeek ? "cur" : "", deviceWeek && w < deviceWeek ? "done" : "", w === sel ? "sel" : "", ran ? "ran" : ""].join(" ");
+            return `<button type="button" class="${cls}" role="listitem" data-w="${w}" aria-label="الأسبوع ${w}: ${escapeHtml(PROG[w])}، منجز ${pct}٪${ran ? "، برنامجه نُفذ" : ""}"><span class="n">${w}${ran ? '<i class="tick" aria-hidden="true">✓</i>' : ""}</span><span class="p">${escapeHtml(PROG[w])}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
         }).join("");
         document.getElementById("wk-num").textContent = sel;
         document.getElementById("wk-prog").textContent = PROG[sel];
@@ -135,7 +139,7 @@
     function renderTasks() {
         const today = sel === deviceWeek ? " · الأسبوع الحالي" : "";
         tasksSection.querySelector(".week-name").innerHTML =
-            `<strong>الأسبوع ${sel}: ${escapeHtml(PROG[sel])}</strong><small>${escapeHtml(WEEK_LABEL[sel])}${today}</small>`;
+            `<strong>الأسبوع ${sel}: ${escapeHtml(PROG[sel])}${weekExecuted(sel) ? ' <span class="badge have">نُفذ</span>' : ""}</strong><small>${escapeHtml(WEEK_LABEL[sel])}${today}</small>`;
         tasksSection.querySelector('[data-step="-1"]').disabled = sel === WEEKS[0];
         tasksSection.querySelector('[data-step="1"]').disabled = sel === WEEKS[WEEKS.length - 1];
         tasksSection.querySelector(".task-list").innerHTML = groupsOf(sel).map(G => {
@@ -259,7 +263,13 @@
         const box = document.createElement("div");
         box.className = "ev-check";
         card.querySelector(".card-body").prepend(box);
-        evCards.push({ id: indicator.id, list, box, card });
+        const linked = document.createElement("div");
+        linked.className = "ev-linked";
+        card.querySelector(".card-body").prepend(linked);
+        const done = document.createElement("div");
+        done.className = "ev-done";
+        card.querySelector(".card-body").prepend(done);
+        evCards.push({ id: indicator.id, list, box, card, linked, done });
     });
     function renderEv() {
         evCards.forEach(({ id, list, box, card }) => {
@@ -278,6 +288,65 @@
             badge.textContent = "جهّزتُ " + done + "/" + list.length;
         });
     }
+    // ===== شواهد «نماذجي» المرتبطة بالمؤشر: تُقرأ من مفتاح مشترك تكتبه صفحة forms.js =====
+    const LINKS_KEY = "tawjeeh1448.evlinks.v1";
+    const KIND_LABEL = { report: "تقرير", poster: "إعلان" };
+    function readLinks() {
+        try {
+            const value = JSON.parse(localStorage.getItem(LINKS_KEY) || "{}");
+            return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+        } catch (e) { return {}; }
+    }
+    function dateText(value) {
+        const d = new Date(value + "T12:00:00");
+        return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(d);
+    }
+    function renderLinked() {
+        const entries = Object.values(readLinks()).filter(record => record && Array.isArray(record.ids));
+        evCards.forEach(({ id, linked, card }) => {
+            const mine = entries.filter(record => record.ids.includes(id)).sort((a, c) => (c.saved || 0) - (a.saved || 0));
+            linked.innerHTML = mine.length
+                ? `<strong>شواهد من «نماذجي» مرتبطة بهذا المؤشر (${mine.length})</strong>
+                    <ul class="checklist linked-list">${mine.map(record => `<li><span class="linked-mark" aria-hidden="true">✓</span><span>${escapeHtml(record.title || record.program || "شاهد")}
+                        <small>${escapeHtml((KIND_LABEL[record.kind] || "شاهد") + (record.program && record.program !== record.title ? " · " + record.program : "") + (record.date ? " · " + dateText(record.date) : "") + (record.auto === false ? " · اخترتِه يدويًا" : " · صُنِّف تلقائيًا"))}</small></span></li>`).join("")}</ul>
+                    <a class="linked-open" href="./forms.html#evidence">فتح «شواهدي» لتغيير التصنيف أو الحذف</a>`
+                : `<strong>شواهد من «نماذجي»: لا شواهد مرتبطة بعد</strong>
+                    <p class="caption">كل تقرير أو إعلان تحفظينه في «نماذجي» يُصنَّف هنا تلقائيًا تحت المؤشر الأنسب.</p>`;
+            linked.classList.toggle("has", mine.length > 0);
+            let badge = card.querySelector(".badge.ev-linked-count");
+            if (!badge) {
+                badge = document.createElement("span");
+                card.querySelector(".badges").append(badge);
+            }
+            badge.className = "badge ev-linked-count " + (mine.length ? "have" : "");
+            badge.textContent = "من نماذجي: " + mine.length;
+        });
+    }
+    // ===== منجزات المساعدات (done-log.json) لكل مؤشر =====
+    function renderDone() {
+        evCards.forEach(({ id, done, card }) => {
+            const mine = doneEntriesFor(id);
+            done.innerHTML = mine.length
+                ? `<strong>منجزات مسجَّلة لهذا المؤشر (${mine.length})</strong>
+                    <ul class="checklist linked-list">${mine.map(e => `<li><span class="linked-mark" aria-hidden="true">✓</span><span>${escapeHtml(e.title)} <span class="badge have">نُفذ</span>
+                        <small>منفَّذ — من ${escapeHtml(e.source || "المساعدات")}${e.type ? " · " + escapeHtml(e.type) : ""} · ${escapeHtml(dateText(e.date))}${e.program ? " · " + escapeHtml(DONE.programs.get(e.program) || e.program) : ""}${e.note ? " · " + escapeHtml(e.note) : ""}</small></span></li>`).join("")}</ul>`
+                : `<strong>منجزات مسجَّلة لهذا المؤشر: لا شيء بعد</strong>
+                    <p class="caption">ما تنفّذه المساعدات (المستشارة النفسية، بوت التوجيه الطلابي، المخرج) يظهر هنا تلقائيًا بعد إضافته إلى سجل المنجزات.</p>`;
+            done.classList.toggle("has", mine.length > 0);
+            let badge = card.querySelector(".badge.ev-done-count");
+            if (!badge) {
+                badge = document.createElement("span");
+                card.querySelector(".badges").append(badge);
+            }
+            badge.className = "badge ev-done-count " + (mine.length ? "have" : "");
+            badge.textContent = "منفَّذ: " + mine.length;
+        });
+    }
+    window.addEventListener("donelog", () => { renderDone(); renderTasks(); });
+    window.addEventListener("storage", event => { if (event.key === LINKS_KEY) renderLinked(); });
+    window.addEventListener("pageshow", renderLinked);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) renderLinked(); });
+
     document.getElementById("external").addEventListener("change", event => {
         const k = event.target.dataset.ev;
         if (!k) return;
@@ -295,5 +364,7 @@
     renderTasks();
     renderNoor();
     renderEv();
+    renderLinked();
+    renderDone();
     status("محفوظ في هذا الجهاز فقط");
 })();
