@@ -70,7 +70,7 @@
         "تسجيل ما نُفذ هذا الأسبوع في جدول المتابعة",
     ];
     const WEEKS = Object.keys(WEEK_LABEL).map(Number);
-    let sel = deviceWeek ?? (localDate < new Date(2026, 7, 23) ? WEEKS[0] : CURRENT_WEEK);
+    let sel = CURRENT_WEEK;
 
     const groupsOf = w => [
         { g: "برنامج الأسبوع", items: STD(PROG[w]).concat(EXTRA[w] || []) },
@@ -116,6 +116,12 @@
         document.getElementById("wk-num").textContent = sel;
         document.getElementById("wk-prog").textContent = PROG[sel];
         document.getElementById("wk-dates").textContent = WEEK_LABEL[sel] + (sel === deviceWeek ? " · الأسبوع الحالي" : "");
+        // على الجوال الشريط يتمرر أفقيًا: نُظهر الأسبوع المختار في وسطه (دون تحريك الصفحة)
+        const chosen = strip.querySelector(".wk.sel");
+        if (chosen && strip.scrollWidth > strip.clientWidth) {
+            const s = strip.getBoundingClientRect(), c = chosen.getBoundingClientRect();
+            strip.scrollLeft += (c.left + c.width / 2) - (s.left + s.width / 2);
+        }
     }
     strip.addEventListener("click", event => {
         const b = event.target.closest(".wk");
@@ -160,9 +166,15 @@
         }
         const del = event.target.closest("[data-del]");
         if (del) {
+            // حذف مهمة مستجدة: تُزاح علامات التأشير بعدها خطوة واحدة، فلا تُفقد علامات المهام الأخرى
             const list = S.custom[sel] || [];
-            list.splice(Number(del.dataset.del), 1);
-            Object.keys(S.checks).filter(k => k.startsWith(sel + "|مستجدات|")).forEach(k => delete S.checks[k]);
+            const removed = Number(del.dataset.del);
+            const oldCount = list.length;
+            list.splice(removed, 1);
+            const ck = i => keyOf(sel, "مستجدات", "c" + i);
+            for (let i = removed; i < oldCount; i++) {
+                if (i + 1 < oldCount && S.checks[ck(i + 1)]) S.checks[ck(i)] = 1; else delete S.checks[ck(i)];
+            }
             S.custom[sel] = list;
             renderTasks(); save();
         }

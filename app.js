@@ -340,7 +340,6 @@ function gapLine(e) {
 const READ_AT = "6 ديسمبر 2026 (توقيت الرياض)";
 const TODAY = "2026-12-06";
 const TODAY_LABEL = "الأحد 6 ديسمبر 2026 — 26 جمادى الآخرة 1448هـ (تقويم أم القرى) — الأسبوع 15 من الفصل الأول";
-const CURRENT_WEEK = 15;
 const WEEK_LABEL = {
     1: "23–29 أغسطس 2026",
     2: "30 أغسطس – 5 سبتمبر 2026",
@@ -838,10 +837,10 @@ const APPL_GROUPS = GROUPS.filter((g)=>g.kind !== "na");
 const G_WITH = APPL_GROUPS.filter((g)=>g.have.length > 0);
 const G_LINKED_NONE = GROUPS.filter((g)=>g.kind === "linked" && g.have.length === 0).map((g)=>g.name);
 const G_EXTRA_NONE = GROUPS.filter((g)=>g.kind === "extra" && g.have.length === 0).map((g)=>g.name);
-const AGENDA_NOW = [
+const AGENDA_SRC_NOW = [
     {
         title: "التوجيه المهني",
-        detail: "موعد الخطة المختصرة هذا الأسبوع. لا شاهد بعد: خطة تنفيذ، نشاط مناسب للابتدائي، وتواصل مع أولياء الأمور.",
+        detail: "موعدها في الخطة المختصرة الأسبوع 15. لا شاهد حتى آخر قراءة للجدول: خطة تنفيذ، نشاط مناسب للابتدائي، وتواصل مع أولياء الأمور.",
         meta: "الأسبوع 15 · 6–12 ديسمبر 2026 · العنصر 7",
         tone: "warning"
     },
@@ -850,14 +849,8 @@ const AGENDA_NOW = [
         detail: "مسودة جاهزة للمراجعة. وجود الملف لا يثبت التنفيذ أو الاعتماد للعرض.",
         meta: "الخميس 10 ديسمبر 2026 — 1 رجب 1448هـ"
     },
-    {
-        title: "إغلاق أسبوع الفئات الخاصة",
-        detail: "انتهى موعد الخطة بنهاية الأسبوع 14 (الخميس 3 ديسمبر)، ولا شاهد بعد. يكفي الحصر واللقاء بالمستفيدات دون ذكر أسماء.",
-        meta: "الأسبوع 14 · العنصر 4",
-        tone: "warning"
-    }
 ];
-const AGENDA_LATE = [
+const AGENDA_SRC_LATE = [
     {
         title: "تعزيز السلوك الإيجابي",
         detail: "بلا شاهد. مدرج في الخطة فقط.",
@@ -925,7 +918,7 @@ const AGENDA_LATE = [
         meta: "الأسبوع 11 · 1–7 نوفمبر 2026"
     }
 ];
-const AGENDA_NEXT = [
+const AGENDA_SRC_NEXT = [
     {
         title: "توثيق العلاقة بين الأسرة والمدرسة — النافذة الثانية",
         detail: "لقاءات أولياء الأمور ونشرات تربوية، ثم تقرير ورصد في نور.",
@@ -1026,7 +1019,7 @@ const CASE_ROWS = [
     ],
     [
         "دراسات الحالة والمقابلات",
-        "فهرس حالات + ملف مقابلة (سريان؛ بلا أسماء)",
+        "فهرس حالات + ملف مقابلة (بلا أسماء)",
         "توثيق في نور (لا يقل عن 5٪) ومؤشر المتابعة",
         "4",
         "الملفات تبقى خارج هذه الصفحة"
@@ -1501,7 +1494,7 @@ function collapsible(heading, content, id = "") {
 
 function elementHeading(element) {
     return cardHeading(element.n, element.name, [
-        badge("الهدف: 5", "goal"),
+        badge(NOT_RATED), badge("الهدف: 5", "goal"),
         element.have.length ? badge(element.have.length + " شاهد جزئي", "have") : badge("يحتاج شاهد", "need"),
     ], "أهم ما ينقص للمستوى 5: " + gapLine(element));
 }
@@ -1513,6 +1506,8 @@ function elementCard(element) {
         </div>`).join("");
     return collapsible(elementHeading(element), `
         <h4>ما يتطلبه العنصر</h4><p>${escapeHtml(element.explain)}</p>
+        <div class="callout"><strong>المستوى 5 بنص السلم</strong><p>${escapeHtml(element.levels[4])}</p></div>
+        <p><strong>المستوى الحالي: </strong>${NOT_RATED}</p>
         ${board([
             { title: "الشواهد المطلوبة حسب الملف", items: element.required },
             { title: "الشواهد الموجودة فعلًا", items: element.have.length ? element.have : ["يحتاج شاهد"], need: !element.have.length },
@@ -1642,13 +1637,46 @@ function liveTodayLabel() {
     }
 }
 const snapshot = "البيانات لقطة بتاريخ 6 ديسمبر 2026 وتتحدث عند إعادة النشر.";
+
+// موقع اليوم في خطة الفصل: يُحسب من تاريخ الجهاز لا من لقطة 6 ديسمبر.
+// AGENDA_POS رقم الأسبوع (13.5 أثناء إجازة الخريف، 0 قبل الدراسة، 20 بعد نهايتها)،
+// و CURRENT_WEEK أسبوع صحيح تستعمله أدوات المهام (board.js).
+const TERM_DAYS = (Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate()) - Date.UTC(2026, 7, 23)) / 86400000;
+const AGENDA_POS = deviceWeek ?? (TERM_DAYS < 0 ? 0 : TERM_DAYS >= 140 ? 20 : 13.5);
+const CURRENT_WEEK = deviceWeek ?? (TERM_DAYS < 0 ? 1 : TERM_DAYS >= 140 ? 19 : 14);
+
+// يُستخرج أسبوع البند من سطر meta (الأسبوع N أو الأسبوعان A–B)، أو من تاريخه الميلادي إن كان إذاعة.
+function agendaWeeks(item) {
+    const w = item.meta.match(/الأسبوع(?:ان)?\s*(\d+)(?:\s*[–-]\s*(\d+))?/);
+    if (w) return [Number(w[1]), Number(w[2] || w[1])];
+    const d = item.meta.match(/(\d{1,2})\s+(ديسمبر|يناير)\s+(\d{4})/);
+    if (d) {
+        const wk = weekOnDevice(new Date(Number(d[3]), d[2] === "ديسمبر" ? 11 : 0, Number(d[1])));
+        if (wk) return [wk, wk];
+    }
+    return null;
+}
+// تصنيف البنود (الآن / متأخر / قادم) حسب تاريخ اليوم. نص الشاهد في كل بند يبقى كما في لقطة 6 ديسمبر ولا نضيف حالة تنفيذ لم تُسجَّل.
+const LATE_NOTE = " مضى موعد البند؛ وثّقي ما نُفذ منه أو أعيدي جدولته.";
+const AGENDA = { now: [], late: [], next: [] };
+[["now", AGENDA_SRC_NOW], ["late", AGENDA_SRC_LATE], ["next", AGENDA_SRC_NEXT]].forEach(([src, list]) => list.forEach(item => {
+    const weeks = agendaWeeks(item);
+    let bucket = src;
+    if (weeks) bucket = weeks[1] < AGENDA_POS ? "late" : weeks[0] > AGENDA_POS ? "next" : "now";
+    const entry = bucket === "late" && src !== "late"
+        ? { ...item, detail: item.detail + LATE_NOTE, tone: "warning" } : item;
+    AGENDA[bucket].push({ item: entry, from: weeks ? weeks[0] : 0 });
+}));
+const AGENDA_NOW = AGENDA.now.map(x => x.item);
+const AGENDA_LATE = AGENDA.late.map(x => x.item);
+const AGENDA_NEXT = AGENDA.next.sort((a, b) => a.from - b.from).map(x => x.item);
 const sections = {
     now: {
         caption: liveTodayLabel(),
         content: tabs("agenda", "ماذا أعمل الآن", [
                 { name: "مهام الأسبوع", content: `<div id="week-tasks"></div>
-                    <h3>تنبيهات من جدول المتابعة (الأسبوع ${CURRENT_WEEK})</h3>${agendaList(AGENDA_NOW)}` },
-                { name: "متأخر", count: AGENDA_LATE.length, content: agendaList(AGENDA_LATE) },
+                    <h3>تنبيهات من خطة الأسبوع ${CURRENT_WEEK}</h3>${AGENDA_NOW.length ? agendaList(AGENDA_NOW) : '<p class="caption">لا بنود من الخطة المختصرة مجدولة لهذا الأسبوع.</p>'}` },
+                { name: "متأخر", count: AGENDA_LATE.length, content: `<p class="caption">يُحسب «المتأخر» من تاريخ اليوم: كل بند انتهى أسبوعه في الخطة. وحالة الشاهد فيه كما في آخر قراءة لجدول المتابعة (6 ديسمبر 2026).</p>${agendaList(AGENDA_LATE)}` },
                 { name: "قادم", count: AGENDA_NEXT.length, content: agendaList(AGENDA_NEXT) },
             ]),
     },
@@ -1709,6 +1737,11 @@ document.querySelector("#sections").innerHTML = NAV_ITEMS.map(({ label, id }) =>
 }).join("");
 
 const navigation = document.querySelector("#navigation");
+// على الجوال قائمة منسدلة، وعلى الشاشة العريضة شريط روابط مفتوح دائمًا.
+const wideScreen = window.matchMedia("(min-width: 900px)");
+const syncNavigation = () => { if (wideScreen.matches) navigation.open = true; };
+syncNavigation();
+wideScreen.addEventListener("change", syncNavigation);
 
 function revealSection() {
     const target = document.getElementById(location.hash.slice(1));
@@ -1721,7 +1754,7 @@ navigation.addEventListener("click", event => {
     if (!link || !link.hash) return;
     const target = document.getElementById(link.hash.slice(1));
     if (target?.matches("details")) target.open = true;
-    navigation.open = false;
+    if (!wideScreen.matches) navigation.open = false;
 });
 
 window.addEventListener("hashchange", revealSection);

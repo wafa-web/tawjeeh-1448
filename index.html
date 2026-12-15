@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#0d4f4a">
+    <meta name="theme-color" content="#0abab5">
+    <meta name="color-scheme" content="light">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>أعمال التوجيه الطلابي — الابتدائية العاشرة بالرس 1448هـ</title>
     <link rel="manifest" href="./manifest.json">
@@ -29,11 +30,17 @@
                 </div>
             </div>
             <div class="strip" id="strip" role="list" aria-label="أسابيع الفصل"></div>
-            <div class="legend"><span>الأصفر: الأسبوع الحالي</span><span>الخط أسفل كل أسبوع: نسبة المهام المنجزة</span><span>اضغطي أي أسبوع لعرض مهامه</span></div>
+            <div class="legend"><span>الوردي الغامق: الأسبوع الحالي</span><span>الخط أسفل كل أسبوع: نسبة المهام المنجزة</span><span>اضغطي أي أسبوع لعرض مهامه</span></div>
         </div>
     </header>
-    <nav class="band nav-band" id="navigation" aria-label="أقسام الصفحة">
-        <div class="wrap"><div id="section-links"></div><a class="forms-link" href="./forms.html">نماذجي ←</a></div>
+    <nav class="band nav-band" aria-label="أقسام الصفحة">
+        <div class="wrap">
+            <details id="navigation">
+                <summary>أقسام الصفحة</summary>
+                <div id="section-links"></div>
+            </details>
+            <a class="forms-link" href="./forms.html">نماذجي ←</a>
+        </div>
     </nav>
     <main class="band"><div class="wrap" id="sections"></div></main>
 </body>
