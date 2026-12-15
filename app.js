@@ -1350,6 +1350,10 @@ const NAV_ITEMS = [
         id: "cases"
     },
     {
+        label: "سجل المنجزات",
+        id: "donelog"
+    },
+    {
         label: "الملخص",
         id: "summary"
     },
@@ -1581,8 +1585,9 @@ function tabs(id, label, options) {
 function agendaList(items) {
     return `<ul class="agenda">${items.map(item => `<li>
         <div class="row-title"><strong>${escapeHtml(item.title)}</strong>
-            ${item.tone ? badge(item.tone === "warning" ? "يحتاج متابعة" : item.title, "need") : ""}</div>
+            ${item.doneBy ? badge("نُفذ", "have") : item.tone ? badge(item.tone === "warning" ? "يحتاج متابعة" : item.title, "need") : ""}</div>
         <p>${escapeHtml(item.detail)}</p><small>${escapeHtml(item.meta)}</small>
+        ${item.doneBy ? `<small class="done-by">منفَّذ — من ${escapeHtml(item.doneBy.source || "المساعدات")}: ${escapeHtml(item.doneBy.title)} · ${escapeHtml(item.doneBy.date)}</small>` : ""}
     </li>`).join("")}</ul>`;
 }
 
@@ -1656,28 +1661,181 @@ function agendaWeeks(item) {
     }
     return null;
 }
-// تصنيف البنود (الآن / متأخر / قادم) حسب تاريخ اليوم. نص الشاهد في كل بند يبقى كما في لقطة 6 ديسمبر ولا نضيف حالة تنفيذ لم تُسجَّل.
+// ===== سجل المنجزات (done-log.json) =====
+// ملف في المستودع تضيف إليه المساعدات (المستشارة النفسية، بوت التوجيه الطلابي، المخرج) ما نفّذته؛ يقرؤه الموقع ويصنّفه
+// تحت البرنامج والمؤشر المناسبين ويعلّم البرنامج «نُفذ». الشرح الكامل في done-log-guide.md.
+const DONE_CACHE_KEY = "tawjeeh1448.donelog.cache";
+const DONE = { entries: [], programs: new Map(), programIndicators: {}, updated: "", loaded: false, failed: false };
+const INDICATOR_IDS = ["S1", "S2", "S3", "S4", "S5", "S6", "S7"];
+// برنامج كل بند في الأجندة (من أسماء برامج programs.json وتوقيتاتها في الخطة).
+const AGENDA_PROGRAMS = {
+    "التوجيه المهني": ["P13"],
+    "إذاعة الخميس: أكتشف مهاراتي خطوة خطوة": ["P13"],
+    "تعزيز السلوك الإيجابي": ["P02"],
+    "المجلس الطلابي": ["P12"],
+    "الإرشاد وقت الأزمات": ["P14"],
+    "التوعية بمخاطر الألعاب الإلكترونية": ["P08"],
+    "تنمية الدافعية": ["P09"],
+    "رعاية ودعم الفئات الخاصة": ["P11"],
+    "التهيئة الإرشادية": ["P01"],
+    "رفق": ["P03"],
+    "تشخيص واقع السلوك": ["P02", "P04"],
+    "توثيق العلاقة مع الأسرة — النافذة الأولى": ["P05"],
+    "رعاية الغياب — النافذة الأولى": ["P04"],
+    "تكريم المتفوقات — النافذة الأولى": ["P10"],
+    "توثيق العلاقة بين الأسرة والمدرسة — النافذة الثانية": ["P05"],
+    "رعاية متكرري الغياب — النافذة الثانية": ["P04"],
+    "إذاعة الخميس: نتعاون ليبدأ يومنا بهدوء": ["P05"],
+    "رعاية المتأخرات دراسيًا": ["P09"],
+    "البرنامج الوقائي قبل وأثناء الاختبارات": ["P15"],
+    "إذاعة الخميس: خطوة واضحة لمذاكرة أهدأ": ["P15"],
+    "إذاعة الخميس: أرى تقدمي وأختار خطوتي التالية": ["P02"],
+    "تكريم المتفوقات — النافذة الثانية": ["P10"],
+};
+// برامج كل أسبوع في شريط الأسابيع (من أسماء الأسابيع في الخطة المختصرة).
+const WEEK_PROGRAMS = {
+    1: ["P01"], 2: ["P01"], 3: ["P02", "P12"], 4: ["P05"], 5: ["P03"], 6: ["P04", "P02"], 7: ["P14", "P07"], 8: ["P06"],
+    9: ["P08"], 10: ["P09"], 11: ["P10"], 12: ["P07"], 13: ["P03"], 14: ["P11"], 15: ["P13"], 16: ["P05", "P04"],
+    17: ["P09", "P15"], 18: ["P15"], 19: ["P10", "P16"],
+};
+const isoWeek = value => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+    return m ? weekOnDevice(new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) : null;
+};
+const programKey = value => {
+    const text = String(value || "").trim();
+    if (/^P\d{2}$/.test(text)) return text;
+    for (const [id, name] of DONE.programs) if (name === text) return id;
+    return null;
+};
+function cleanDoneEntries(raw) {
+    return (Array.isArray(raw) ? raw : []).filter(e => e && typeof e === "object" && e.title && /^\d{4}-\d{2}-\d{2}$/.test(String(e.date)) && (e.status || "نُفذ") === "نُفذ")
+        .map(e => {
+            const program = programKey(e.program);
+            let indicators = (Array.isArray(e.indicators) ? e.indicators : []).filter(id => INDICATOR_IDS.includes(id));
+            if (!indicators.length && program) indicators = DONE.programIndicators[program] || [];
+            const week = Number.isInteger(e.week) && WEEK_LABEL[e.week] ? e.week : isoWeek(e.date);
+            return { id: String(e.id || e.date + "|" + e.title), date: e.date, title: String(e.title), type: String(e.type || ""), source: String(e.source || ""),
+                program, indicators, week, note: String(e.note || "") };
+        });
+}
+// بنود الأجندة: كل بند بأسبوعه وبرنامجه. بند الإذاعة لا يُغلقه إلا إدخال من نوع «إذاعة» في أسبوعه.
+const AGENDA_ITEMS = [["now", AGENDA_SRC_NOW], ["late", AGENDA_SRC_LATE], ["next", AGENDA_SRC_NEXT]].flatMap(([src, list]) => list.map(item => ({
+    item, src, weeks: agendaWeeks(item), progs: AGENDA_PROGRAMS[item.title] || [], broadcast: item.title.startsWith("إذاعة"),
+})));
+// يربط كل إدخال منفَّذ ببند واحد: أولًا بالبند الذي يقع أسبوع الإدخال داخل نافذته، ثم (للمتأخر) بأقدم بند لم يُنفَّذ لبرنامجه.
+function matchDone() {
+    AGENDA_ITEMS.forEach(entry => { entry.doneBy = null; });
+    const used = new Set();
+    const fits = (agenda, e) => agenda.progs.includes(e.program) && agenda.broadcast === (e.type === "إذاعة");
+    DONE.entries.forEach(e => {
+        const hit = AGENDA_ITEMS.find(a => !a.doneBy && a.weeks && fits(a, e) && e.week >= a.weeks[0] && e.week <= a.weeks[1]);
+        if (hit) { hit.doneBy = e; used.add(e.id); }
+    });
+    DONE.entries.filter(e => !used.has(e.id) && e.type !== "إذاعة").forEach(e => {
+        const hit = AGENDA_ITEMS.filter(a => !a.doneBy && a.weeks && !a.broadcast && a.progs.includes(e.program) && a.weeks[1] < (e.week ?? 99))
+            .sort((a, b) => a.weeks[0] - b.weeks[0])[0];
+        if (hit) { hit.doneBy = e; used.add(e.id); }
+    });
+}
+// تصنيف البنود (الآن / متأخر / قادم / نُفذ) حسب تاريخ اليوم وسجل المنجزات. نص الشاهد في كل بند يبقى كما في لقطة 6 ديسمبر ولا نضيف حالة تنفيذ لم تُسجَّل.
 const LATE_NOTE = " مضى موعد البند؛ وثّقي ما نُفذ منه أو أعيدي جدولته.";
-const AGENDA = { now: [], late: [], next: [] };
-[["now", AGENDA_SRC_NOW], ["late", AGENDA_SRC_LATE], ["next", AGENDA_SRC_NEXT]].forEach(([src, list]) => list.forEach(item => {
-    const weeks = agendaWeeks(item);
-    let bucket = src;
-    if (weeks) bucket = weeks[1] < AGENDA_POS ? "late" : weeks[0] > AGENDA_POS ? "next" : "now";
-    const entry = bucket === "late" && src !== "late"
-        ? { ...item, detail: item.detail + LATE_NOTE, tone: "warning" } : item;
-    AGENDA[bucket].push({ item: entry, from: weeks ? weeks[0] : 0 });
-}));
-const AGENDA_NOW = AGENDA.now.map(x => x.item);
-const AGENDA_LATE = AGENDA.late.map(x => x.item);
-const AGENDA_NEXT = AGENDA.next.sort((a, b) => a.from - b.from).map(x => x.item);
+let AGENDA_NOW = [], AGENDA_LATE = [], AGENDA_NEXT = [], AGENDA_DONE = [];
+function recomputeAgenda() {
+    matchDone();
+    const buckets = { now: [], late: [], next: [], done: [] };
+    AGENDA_ITEMS.forEach(({ item, src, weeks, doneBy }) => {
+        if (doneBy) {
+            buckets.done.push({ item: { ...item, detail: "سُجّل تنفيذ هذا البند في سجل المنجزات.", tone: undefined, doneBy }, from: weeks ? weeks[0] : 0 });
+            return;
+        }
+        let bucket = src;
+        if (weeks) bucket = weeks[1] < AGENDA_POS ? "late" : weeks[0] > AGENDA_POS ? "next" : "now";
+        const entry = bucket === "late" && src !== "late"
+            ? { ...item, detail: item.detail + LATE_NOTE, tone: "warning" } : item;
+        buckets[bucket].push({ item: entry, from: weeks ? weeks[0] : 0 });
+    });
+    AGENDA_NOW = buckets.now.map(x => x.item);
+    AGENDA_LATE = buckets.late.map(x => x.item);
+    AGENDA_NEXT = buckets.next.sort((a, b) => a.from - b.from).map(x => x.item);
+    AGENDA_DONE = buckets.done.sort((a, b) => b.item.doneBy.date.localeCompare(a.item.doneBy.date)).map(x => x.item);
+}
+recomputeAgenda();
+const nowListHtml = () => AGENDA_NOW.length ? agendaList(AGENDA_NOW) : '<p class="caption">لا بنود من الخطة المختصرة مجدولة لهذا الأسبوع.</p>';
+const lateListHtml = () => `<p class="caption">يُحسب «المتأخر» من تاريخ اليوم: كل بند انتهى أسبوعه في الخطة ولم يُسجَّل تنفيذه في سجل المنجزات. وحالة الشاهد فيه كما في آخر قراءة لجدول المتابعة (6 ديسمبر 2026).</p>${AGENDA_LATE.length ? agendaList(AGENDA_LATE) : '<p class="caption">لا بنود متأخرة.</p>'}`;
+const nextListHtml = () => AGENDA_NEXT.length ? agendaList(AGENDA_NEXT) : '<p class="caption">لا بنود قادمة.</p>';
+const doneListHtml = () => `<p class="caption">بنود الخطة التي سُجّل تنفيذها في سجل المنجزات (من المساعدات). تخرج من «متأخر» و«قادم» وتظهر هنا.</p>${AGENDA_DONE.length ? agendaList(AGENDA_DONE) : '<p class="caption">لم يُسجَّل تنفيذ بند بعد.</p>'}`;
+function refreshAgenda() {
+    const fill = (id, html) => { const node = document.getElementById(id); if (node) node.innerHTML = html; };
+    fill("agenda-now-list", nowListHtml());
+    fill("agenda-late-list", lateListHtml());
+    fill("agenda-next-list", nextListHtml());
+    fill("agenda-done-list", doneListHtml());
+    [AGENDA_LATE, AGENDA_NEXT, AGENDA_DONE].forEach((list, i) => {
+        const span = document.querySelector("#agenda-tab-" + (i + 1) + " span");
+        if (span) span.textContent = list.length;
+    });
+}
+function doneEntriesFor(indicatorId) {
+    return DONE.entries.filter(e => e.indicators.includes(indicatorId)).sort((a, b) => b.date.localeCompare(a.date));
+}
+function doneLogHtml() {
+    const note = DONE.failed && !DONE.loaded ? '<p class="callout warning">تعذّر تحميل سجل المنجزات الآن، وسيظهر عند عودة الاتصال.</p>' : "";
+    const sorted = DONE.entries.slice().sort((a, b) => b.date.localeCompare(a.date));
+    if (!sorted.length) {
+        return note + '<p class="caption">لا منجزات مسجَّلة بعد. ما تنفّذينه مع المستشارة النفسية أو بوت التوجيه الطلابي أو المخرج يظهر هنا تلقائيًا بعد إضافته إلى سجل المنجزات (done-log.json)، مصنَّفًا تحت برنامجه ومؤشره ومعلَّمًا «نُفذ».</p>';
+    }
+    const dateText = value => new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(new Date(value + "T12:00:00"));
+    return note + `<p class="caption">${sorted.length} منجز، الأحدث أولًا${DONE.updated ? " · آخر تحديث للسجل: " + dateText(DONE.updated) : ""}.</p><ul class="agenda done-log">${sorted.map(e => `<li>
+        <div class="row-title"><strong>${escapeHtml(e.title)}</strong>${badge("نُفذ", "have")}${e.type ? badge(e.type) : ""}${e.source ? badge("من " + e.source, "goal") : ""}</div>
+        ${e.note ? `<p>${escapeHtml(e.note)}</p>` : ""}
+        <small>${escapeHtml(dateText(e.date))}${e.program ? " · " + escapeHtml(DONE.programs.get(e.program) || e.program) : ""}</small>
+        ${e.indicators.length ? `<div class="badges">${e.indicators.map(id => `<span class="badge have" title="مؤشر التقويم الخارجي">${id}</span>`).join("")}</div>` : ""}
+    </li>`).join("")}</ul>`;
+}
+function applyDoneLog() {
+    recomputeAgenda();
+    refreshAgenda();
+    const log = document.getElementById("done-log");
+    if (log) log.innerHTML = doneLogHtml();
+    window.dispatchEvent(new CustomEvent("donelog"));
+}
+async function loadDoneLog() {
+    const get = async url => {
+        const response = await fetch(url, { cache: "no-cache" });
+        if (!response.ok) throw new Error(url + " " + response.status);
+        return response.json();
+    };
+    try {
+        const library = await get("./programs.json");
+        DONE.programs = new Map((library.programs || []).map(p => [p.id, p.name]));
+    } catch (e) { /* أسماء البرامج اختيارية للعرض */ }
+    let log = null;
+    try {
+        log = await get("./done-log.json");
+        try { localStorage.setItem(DONE_CACHE_KEY, JSON.stringify(log)); } catch (e) { /* التخزين ممتلئ */ }
+    } catch (e) {
+        try { log = JSON.parse(localStorage.getItem(DONE_CACHE_KEY)); } catch (e2) { log = null; }
+    }
+    if (log && typeof log === "object") {
+        DONE.programIndicators = log.program_indicators && typeof log.program_indicators === "object" ? log.program_indicators : {};
+        DONE.entries = cleanDoneEntries(log.items);
+        DONE.updated = /^\d{4}-\d{2}-\d{2}$/.test(String(log.updated)) ? log.updated : "";
+        DONE.loaded = true;
+    } else {
+        DONE.failed = true;
+    }
+    applyDoneLog();
+}
 const sections = {
     now: {
         caption: liveTodayLabel(),
         content: tabs("agenda", "ماذا أعمل الآن", [
                 { name: "مهام الأسبوع", content: `<div id="week-tasks"></div>
-                    <h3>تنبيهات من خطة الأسبوع ${CURRENT_WEEK}</h3>${AGENDA_NOW.length ? agendaList(AGENDA_NOW) : '<p class="caption">لا بنود من الخطة المختصرة مجدولة لهذا الأسبوع.</p>'}` },
-                { name: "متأخر", count: AGENDA_LATE.length, content: `<p class="caption">يُحسب «المتأخر» من تاريخ اليوم: كل بند انتهى أسبوعه في الخطة. وحالة الشاهد فيه كما في آخر قراءة لجدول المتابعة (6 ديسمبر 2026).</p>${agendaList(AGENDA_LATE)}` },
-                { name: "قادم", count: AGENDA_NEXT.length, content: agendaList(AGENDA_NEXT) },
+                    <h3>تنبيهات من خطة الأسبوع ${CURRENT_WEEK}</h3><div id="agenda-now-list">${nowListHtml()}</div>` },
+                { name: "متأخر", count: AGENDA_LATE.length, content: `<div id="agenda-late-list">${lateListHtml()}</div>` },
+                { name: "قادم", count: AGENDA_NEXT.length, content: `<div id="agenda-next-list">${nextListHtml()}</div>` },
+                { name: "نُفذ", count: AGENDA_DONE.length, content: `<div id="agenda-done-list">${doneListHtml()}</div>` },
             ]),
     },
     calendar: {
@@ -1685,6 +1843,9 @@ const sections = {
             { name: "ديسمبر 2026", content: monthView("2026-12", DEC_EVENTS, displayedDay) },
             { name: "يناير 2027", content: monthView("2027-01", JAN_EVENTS, displayedDay) },
         ]),
+    },
+    donelog: {
+        content: '<div id="done-log"></div>',
     },
     cases: {
         content: table(["نوع المتابعة", "ما يوجد", "ما ينقص", "العنصر", "الموعد"], CASE_ROWS),
@@ -1788,6 +1949,8 @@ document.querySelectorAll('[role="tablist"]').forEach(tablist => {
         buttons[next].focus();
     });
 });
+
+loadDoneLog();
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
     navigator.serviceWorker.register("./sw.js").catch(error => console.error(error));

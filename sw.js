@@ -1,18 +1,21 @@
 "use strict";
 
 const PREFIX = "tawjeeh-1448-" + self.registration.scope + "-";
-const CACHE = PREFIX + "v12";
+const CACHE = PREFIX + "v14";
 const FILES = [
     "./", "./index.html", "./style.css", "./app.js", "./board.js", "./manifest.json",
     "./forms.html", "./forms.css", "./forms.js", "./programs.json",
     "./sw.js", "./icon-192.png", "./icon-512.png",
 ];
-const ASSETS = new Set(FILES.map(file => new URL(file, self.registration.scope).href));
+// ملفات اختيارية: تُخزَّن إن وُجدت ولا يفشل تثبيت التحديث إن غابت (done-log.json يُنشر من pages.yml).
+const OPTIONAL = ["./done-log.json"];
+const ASSETS = new Set(FILES.concat(OPTIONAL).map(file => new URL(file, self.registration.scope).href));
 
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE);
         await cache.addAll(FILES.map(file => new Request(new URL(file, self.registration.scope), { cache: "reload" })));
+        await Promise.all(OPTIONAL.map(file => cache.add(new Request(new URL(file, self.registration.scope), { cache: "reload" })).catch(() => {})));
         await self.skipWaiting();
     })());
 });
