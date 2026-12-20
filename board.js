@@ -1,7 +1,7 @@
 "use strict";
 
 // أدوات تفاعلية: مهام الأسبوع للتأشير، حاسبة مؤشرات نور، وقوائم تجهيز الشواهد.
-// كل ما يُدخل هنا يُحفظ في هذا المتصفح فقط (localStorage) ولا يُرسل إلى أي مكان.
+// كل ما يُدخل هنا يُحفظ في هذا المتصفح (localStorage)، ويُنسخ إلى جدول Google في حساب وفاء فقط إن ربطت المزامنة (sync.js).
 (() => {
     const KEY = "tawjeeh1448.board.v1";
     const BLANK = { checks: {}, custom: {}, ev: {}, noor: { stu: "", vis: "", cas: "", pos: "", open: "" } };
@@ -16,10 +16,11 @@
         saveTimer = setTimeout(() => {
             try {
                 localStorage.setItem(KEY, JSON.stringify(S));
-                status("محفوظ في هذا الجهاز فقط");
+                status(savedText());
             } catch (e) { status("تعذر الحفظ في هذا المتصفح"); }
         }, 400);
     }
+    const savedText = () => { try { if (localStorage.getItem("tawjeeh1448.sync.url")) return "محفوظ، ويُزامَن مع جدول Google"; } catch (e) { /* */ } return "محفوظ في هذا الجهاز فقط"; };
     function status(text) { document.querySelectorAll(".board-save").forEach(el => { el.textContent = text; }); }
 
     const items = n => n === 1 ? "بند واحد" : n === 2 ? "بندان" : n >= 3 && n <= 10 ? n + " بنود" : n + " بندًا";
@@ -405,10 +406,29 @@
         },
     };
 
+    // إذا وصلت بيانات أحدث (من جهاز آخر عبر المزامنة، أو من تبويب آخر) نقرؤها من جديد
+    // حتى لا يكتب الحفظ التالي النسخة القديمة التي في الذاكرة فوق الجديدة.
+    function reloadState() {
+        clearTimeout(saveTimer);
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+            S = structuredClone(BLANK);
+            if (saved && typeof saved === "object") S = { ...S, ...saved, noor: { ...S.noor, ...(saved.noor || {}) } };
+        } catch (e) { return; }
+        noorSection.querySelectorAll("[data-noor]").forEach(input => { input.value = S.noor[input.dataset.noor] ?? ""; });
+        renderTasks(); renderNoor(); renderEv();
+    }
+    window.addEventListener("storage", event => { if (event.key === KEY) reloadState(); });
+    window.addEventListener("tawjeeh-sync", event => {
+        const keys = event.detail?.keys || [];
+        if (keys.includes(KEY)) reloadState();
+        if (keys.includes(LINKS_KEY)) renderLinked();
+    });
+
     renderTasks();
     renderNoor();
     renderEv();
     renderLinked();
     renderDone();
-    status("محفوظ في هذا الجهاز فقط");
+    status(savedText());
 })();
