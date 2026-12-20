@@ -1,7 +1,7 @@
 /* VOICE  أداة عمل يومية للموجهة الطلابية، هادئة ودافئة
    IDEA   دفتر كولاج مائي: ورق كريمي ممزق، شرائط واشي، بقع ألوان مائية، وأزهار شقائق
    PICTURE شريط الأسابيع على لوح فيروزي باهت مثل خلفية الكولاج، والأسبوع الحالي بلون الشريطة الحمراء
-   COLOUR كريمي #f3e9dc، فيروزي باهت #a8cfcf، بنفسجي مائي #c9a9b8، أحمر شريطة #bc4b38، بني الخط #4a3730، خردلي #d6a73c، ورقي #7e9a6b
+   COLOUR كريمي #f3e9dc، وردي مائي #d7b3b2 لخلفية الرأس، فيروزي باهت #a8cfcf للشرائط، بنفسجي مائي #c9a9b8، أحمر شريطة #bc4b38، بني الخط #4a3730، خردلي #d6a73c، ورقي #7e9a6b
    TYPE   Aref Ruqaa للعنوان الرئيسي (طابع خطّي مثل العناوين المكتوبة باليد) + Readex Pro للعناوين + IBM Plex Sans Arabic للنص */
 :root {
     color-scheme: light;
@@ -12,6 +12,8 @@
     --pink: #dcc3cd;
     --pink-medium: #c9a9b8;
     --pink-soft: #f6eeee;
+    --rose-wash: #d7b3b2;
+    --wk-teal: #aec0bf;
     --cream: #f3e9dc;
     --paper: #fffaf2;
     --rust: #bc4b38;
@@ -262,14 +264,15 @@ body { background-attachment: fixed; }
 h1, .hero h1 { font-family: "Aref Ruqaa", "Readex Pro", serif; font-weight: 700; letter-spacing: 0; }
 h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 
-/* رأس الصفحة: لوح فيروزي باهت مع بقعة بنفسجية وخطوط مائلة */
+/* رأس الصفحة: لوح وردي مائي (اختيار وفاء) مع بقع أغمق وأفتح وخطوط مائلة فيروزية */
 .top-band, .hero {
     position: relative; isolation: isolate; overflow: hidden;
     background:
-        radial-gradient(22rem 12rem at 14% 20%, #c9a9b88c, #c9a9b800 70%),
-        radial-gradient(16rem 9rem at 32% 90%, #dcc3cd80, #dcc3cd00 70%),
+        radial-gradient(22rem 12rem at 14% 20%, #c4979c99, #c4979c00 70%),
+        radial-gradient(18rem 10rem at 62% 85%, #e6cdc5b3, #e6cdc500 70%),
+        radial-gradient(16rem 9rem at 88% 10%, #cfa3a780, #cfa3a700 70%),
         var(--stripes) left top / 38% 100% no-repeat,
-        var(--tiffany);
+        var(--rose-wash);
     color: var(--ink); box-shadow: 0 6px 20px #4a37301f;
 }
 .top-band { overflow: visible; }
@@ -299,10 +302,11 @@ h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 .legend span { background: #fffaf2b3; padding: 1px 8px; border-radius: 3px; }
 
 /* شريط الأسابيع: قصاصات ورق */
-.wk { background: #fffaf2b3; color: var(--ink); border-radius: 3px; box-shadow: 0 2px 6px #4a373014; }
+.wk { background: radial-gradient(circle at 30% 40%, #ffffff26 0 1px, #0000 2px) 0 0 / 9px 9px, radial-gradient(circle at 70% 70%, #6f8f8d22 0 1px, #0000 2px) 0 0 / 7px 7px, var(--wk-teal); color: var(--ink); border-radius: 3px; box-shadow: 0 2px 6px #4a37301f; }
 .wk:nth-child(odd) { transform: rotate(-.6deg); }
 .wk:nth-child(even) { transform: rotate(.6deg); }
-.wk.done { background: var(--paper); }
+.wk.done { background-color: #a3b8b6; }
+.wk:hover { filter: brightness(1.04); }
 .wk .bar { background: #4a37301f; }
 .wk .bar i { background: var(--tiffany-deep); }
 .wk.cur { background: var(--rust); color: #fff; box-shadow: 0 6px 14px #bc4b3859; }
@@ -367,7 +371,7 @@ thead { background: #e3efec; }
 
 /* على الجوال: الزخارف أصغر حتى لا تزاحم النص */
 @media (max-width: 760px) {
-    .top-band, .hero { background-size: auto, auto, 60% 100%, auto; }
+    .top-band, .hero { background-size: auto, auto, auto, 60% 100%, auto; }
     .top > div:first-child::before, .hero-content::before { transform: scale(.75); transform-origin: top left; inset-inline-end: -14px; }
     .top > div:first-child, .hero-content { padding: 16px 18px 20px; }
     .wk:nth-child(n) { transform: none; }
