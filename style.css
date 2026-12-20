@@ -265,14 +265,10 @@ body { background-attachment: fixed; }
 h1, .hero h1 { font-family: "Aref Ruqaa", "Readex Pro", serif; font-weight: 700; letter-spacing: 0; }
 h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 
-/* رأس الصفحة: لوح وردي مائي (اختيار وفاء) مع بقع أغمق وأفتح وخطوط مائلة فيروزية */
+/* رأس الصفحة: لون وردي مائي واحد بلا خطوط (اختيار وفاء)، وبطاقة العنوان ورق كريمي بخطوط مائلة خضراء */
 .top-band, .hero {
     position: relative; isolation: isolate; overflow: hidden;
     background:
-        radial-gradient(22rem 12rem at 14% 20%, #d2a9a899, #d2a9a800 70%),
-        radial-gradient(18rem 10rem at 62% 85%, #efdad4b3, #efdad400 70%),
-        radial-gradient(16rem 9rem at 88% 10%, #d9b3b180, #d9b3b100 70%),
-        var(--stripes) left top / 38% 100% no-repeat,
         var(--rose-wash);
     color: var(--ink); box-shadow: 0 6px 20px #4a37301f;
 }
@@ -281,7 +277,7 @@ h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 /* بطاقة العنوان: ورقة كريمية ممزقة الحافة (::after)، وفوق ركنها زهرة شقائق وغصن (::before)، وشريط واشي (h1::before) */
 .top > div:first-child, .hero-content { position: relative; isolation: isolate; padding: 22px 26px 24px; margin-top: 8px; }
 .top > div:first-child::after, .hero-content::after {
-    content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); border-radius: 3px; pointer-events: none;
+    content: ""; position: absolute; inset: 0; z-index: -1; background: repeating-linear-gradient(135deg, #fcfaef00 0 26px, #a3bdb4 26px 28px, #fcfaef00 28px 30px), #fcfaef; border-radius: 3px; pointer-events: none;
     filter: drop-shadow(0 8px 12px #4a373026);
     clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 37% 2%, 50% 0, 63% 2%, 76% 0, 88% 2%, 100% 0, 100% 96%, 93% 100%, 81% 97%, 68% 100%, 55% 97%, 42% 100%, 29% 97%, 16% 100%, 5% 97%, 0 100%);
 }
@@ -372,7 +368,6 @@ thead { background: #e3efec; }
 
 /* على الجوال: الزخارف أصغر حتى لا تزاحم النص */
 @media (max-width: 760px) {
-    .top-band, .hero { background-size: auto, auto, auto, 60% 100%, auto; }
     .top > div:first-child::before, .hero-content::before { transform: scale(.75); transform-origin: top left; inset-inline-end: -14px; }
     .top > div:first-child, .hero-content { padding: 16px 18px 20px; }
     .wk:nth-child(n) { transform: none; }
