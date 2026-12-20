@@ -380,3 +380,20 @@ thead { background: #e3efec; }
 .form-grid button.primary, .paper-actions button.primary, .evidence-grid .form-actions button.primary {
     background: var(--rust-grad); border-color: #c25750; color: #fff; text-shadow: 0 1px 1px #7a2a2a40;
 }
+
+/* أقسام منقولة من اللوحة القديمة: سجل أعمالي، والنماذج، والحقائب */
+.rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 12px; margin-block: 8px 14px; }
+.rc { display: flex; flex-direction: column; gap: 6px; background: var(--paper); border: 1px solid var(--line); border-inline-start: 5px solid var(--rust); border-radius: 4px; padding: 14px; box-shadow: 0 2px 8px #4a373012; }
+.rc.d { border-inline-start-color: var(--tiffany-deep); }
+.rc.fc { border-inline-start-width: 1px; }
+.rc h3 { margin: 0; font-size: 16px; color: var(--ink); }
+.rc p { margin: 0; }
+.rc-ctl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--line); }
+.rc-ctl .act { text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.rc-ctl .choice { min-height: 44px; display: inline-flex; gap: 6px; align-items: center; }
+.rc-ctl input { width: 20px; height: 20px; accent-color: var(--tiffany-deep); }
+.fc-hd { display: flex; gap: 10px; align-items: flex-start; color: var(--tiffany-deep); }
+.fc-hd svg { flex: none; }
+#rep-flt button[aria-pressed="true"] { background: var(--rust-grad); border-color: #c25750; color: #fff; }
+#imp-text { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--control-line); border-radius: 6px; padding: 8px; background: var(--surface); color: var(--ink); }
+.analysis-link { margin-inline-end: 6px; }
