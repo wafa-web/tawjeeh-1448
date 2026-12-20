@@ -361,6 +361,50 @@
     appendixBody.insertAdjacentHTML("beforeend",
         `<h3>أعمال ليست من مهام الموجهة الطلابية</h3><p class="caption">بحسب الملف الاسترشادي. ما يخص عملها يُحوَّل إليها بالنماذج المعتمدة.</p>${list(notMine)}`);
 
+    // ===== استيراد بيانات «لوحة الموجهة الطلابية» القديمة (تُستدعى من legacy.js) =====
+    // أسابيع اللوحة القديمة متصلة بلا إجازة الخريف، فالأسبوع 14 القديم يقع في الإجازة، وما بعده يتأخر أسبوعًا.
+    const oldToSite = w => Math.min(19, w <= 13 ? w : w - 1);
+    window.tawjeehBoard = {
+        importOld(p) {
+            const out = { tasks: 0, custom: 0, ev: 0, evMissed: [], noor: false };
+            (p.done || []).forEach(t => {
+                const w = oldToSite(+t.w);
+                if (!PROG[w]) return;
+                const groups = groupsOf(w);
+                let key = null;
+                groups.forEach(G => G.items.forEach((text, i) => {
+                    if (!key && text === t.text) key = keyOf(w, G.g, G.custom ? "c" + i : i);
+                }));
+                if (!key && !t.custom && t.i < 5 && (t.g === "برنامج الأسبوع" || t.g === "أعمال مستمرة")) key = keyOf(w, t.g, t.i);
+                if (!key) {
+                    const list = S.custom[w] = S.custom[w] || [];
+                    let i = list.indexOf(t.text);
+                    if (i < 0) { list.push(t.text); i = list.length - 1; out.custom++; }
+                    key = keyOf(w, "مستجدات", "c" + i);
+                }
+                if (!S.checks[key]) { S.checks[key] = 1; out.tasks++; }
+            });
+            (p.custom || []).forEach(t => {
+                const w = oldToSite(+t.w);
+                if (!PROG[w]) return;
+                const list = S.custom[w] = S.custom[w] || [];
+                if (!list.includes(t.text)) { list.push(t.text); out.custom++; }
+            });
+            (p.ev || []).forEach(text => {
+                let hit = null;
+                Object.entries(EV).forEach(([id, list]) => { const j = list.indexOf(text); if (!hit && j >= 0) hit = id + "_" + j; });
+                if (hit) { if (!S.ev[hit]) { S.ev[hit] = 1; out.ev++; } } else out.evMissed.push(text);
+            });
+            const n = p.noor || {};
+            if (["stu", "vis", "cas", "pos", "open"].some(k => n[k] !== undefined && n[k] !== "")) {
+                ["stu", "vis", "cas", "pos", "open"].forEach(k => { if (n[k] !== undefined && n[k] !== "") S.noor[k] = String(n[k]); });
+                out.noor = true;
+            }
+            localStorage.setItem(KEY, JSON.stringify(S));
+            return out;
+        },
+    };
+
     renderTasks();
     renderNoor();
     renderEv();
