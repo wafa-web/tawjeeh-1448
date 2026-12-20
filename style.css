@@ -1,41 +1,53 @@
-/* VOICE  أداة عمل يومية للموجهة الطلابية، هادئة ومرتبة
-   IDEA   السجل المدرسي: شريط أسابيع الفصل مثل مخطط حائطي مطبوع
-   PICTURE شريط الأسابيع، الأسبوع الحالي مضاء، وتحت كل أسبوع نسبة إنجازه
-   COLOUR تيفاني #0abab5 + وردي #f8c8dc، ووردي غامق #a92b5c للأزرار والأسبوع الحالي، والنص #2e2e3a
-   TYPE   Readex Pro للعناوين + IBM Plex Sans Arabic للنص */
+/* VOICE  أداة عمل يومية للموجهة الطلابية، هادئة ودافئة
+   IDEA   دفتر كولاج مائي: ورق كريمي ممزق، شرائط واشي، بقع ألوان مائية، وأزهار شقائق
+   PICTURE شريط الأسابيع على لوح فيروزي باهت مثل خلفية الكولاج، والأسبوع الحالي بلون الشريطة الحمراء
+   COLOUR كريمي #f3e9dc، فيروزي باهت #a8cfcf، بنفسجي مائي #c9a9b8، أحمر شريطة #a63d32، بني الخط #4a3730، خردلي #d6a73c، ورقي #7e9a6b
+   TYPE   Aref Ruqaa للعنوان الرئيسي (طابع خطّي مثل العناوين المكتوبة باليد) + Readex Pro للعناوين + IBM Plex Sans Arabic للنص */
 :root {
     color-scheme: light;
-    /* التيفاني والوردي: ألوان ثابتة (لا وضع داكن). القيم نفسها يقرؤها مصمم الإعلان من canvas، فلا تُكتب بـ light-dark() */
-    --tiffany: #0abab5;
-    --tiffany-deep: #087a76;
-    --pink: #f8c8dc;
-    --pink-medium: #f4a6c1;
-    --pink-soft: #fdf1f6;
-    --bg: #ffffff;
-    --ink: #2e2e3a;
-    --muted: #5b5360;
-    --brand: #a92b5c;
-    --brand-ink: #087a76;
-    --soft: #d6f5f2;
-    --line: #e3d6df;
-    --card: #ffffff;
-    --sun: #f2b705;
-    --coral: #d8432a;
-    --ok: #087a76;
-    --warn-bg: #fef3c7;
-    --warn-ink: #92400e;
+    /* ألوان ثابتة (لا وضع داكن). مصمم الإعلان يقرأ القيم نفسها من canvas، فلا تُكتب بـ light-dark().
+       الأسماء القديمة (tiffany / pink) باقية حتى لا يتعطل أي ملف يقرؤها، وقيمها الآن من لوحة الكولاج */
+    --tiffany: #a8cfcf;
+    --tiffany-deep: #3e6f71;
+    --pink: #dcc3cd;
+    --pink-medium: #c9a9b8;
+    --pink-soft: #f6eeee;
+    --cream: #f3e9dc;
+    --paper: #fffaf2;
+    --rust: #a63d32;
+    --mustard: #d6a73c;
+    --sage: #7e9a6b;
+    --bg: #f3e9dc;
+    --ink: #4a3730;
+    --muted: #6b5a52;
+    --brand: #a63d32;
+    --brand-ink: #3e6f71;
+    --soft: #e3efec;
+    --line: #e4d5c3;
+    --card: #fffaf2;
+    --sun: #d6a73c;
+    --coral: #b3412f;
+    --ok: #3e6f71;
+    --warn-bg: #fbefd6;
+    --warn-ink: #8a4b12;
     /* أسماء يستخدمها forms.css ومصمم الإعلان */
-    --accent: #a92b5c;
-    --accent-soft: #d6f5f2;
-    --surface: #ffffff;
-    --surface-soft: #fcfafc;
-    --control-line: #857984;
-    --panel-shadow: 0 8px 22px #2e2e3a1c, 0 2px 5px #2e2e3a0f;
+    --accent: #a63d32;
+    --accent-soft: #e3efec;
+    --surface: #fffaf2;
+    --surface-soft: #faf3e8;
+    --control-line: #8f7b70;
+    --panel-shadow: 0 10px 24px #4a37301a, 0 2px 5px #4a373012;
+    /* زخارف الكولاج (SVG مضمّن) */
+    --anemone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23fffdf8' stroke='%23d9cfc4' stroke-width='1.5'%3E%3Cellipse cx='50' cy='24' rx='17' ry='22'/%3E%3Cellipse cx='50' cy='76' rx='17' ry='22'/%3E%3Cellipse cx='24' cy='50' rx='22' ry='17'/%3E%3Cellipse cx='76' cy='50' rx='22' ry='17'/%3E%3Cellipse cx='31' cy='31' rx='17' ry='20' transform='rotate(-45 31 31)'/%3E%3Cellipse cx='69' cy='69' rx='17' ry='20' transform='rotate(-45 69 69)'/%3E%3Cellipse cx='69' cy='31' rx='17' ry='20' transform='rotate(45 69 31)'/%3E%3Cellipse cx='31' cy='69' rx='17' ry='20' transform='rotate(45 31 69)'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='13' fill='%233a3442'/%3E%3Cg fill='%236d6478'%3E%3Ccircle cx='50' cy='33' r='2.2'/%3E%3Ccircle cx='62' cy='38' r='2.2'/%3E%3Ccircle cx='67' cy='50' r='2.2'/%3E%3Ccircle cx='62' cy='62' r='2.2'/%3E%3Ccircle cx='50' cy='67' r='2.2'/%3E%3Ccircle cx='38' cy='62' r='2.2'/%3E%3Ccircle cx='33' cy='50' r='2.2'/%3E%3Ccircle cx='38' cy='38' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
+    --sprig: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Cpath d='M10 110 C40 80 70 50 112 12' fill='none' stroke='%236f8a5e' stroke-width='2.5'/%3E%3Cg fill='%237e9a6b' opacity='.9'%3E%3Cpath d='M30 90c-8-14-4-26 6-30 2 12 0 22-6 30z'/%3E%3Cpath d='M30 90c14 4 24 0 28-10-12-2-22 2-28 10z'/%3E%3Cpath d='M55 65c-6-14-2-25 8-29 2 12-1 21-8 29z'/%3E%3Cpath d='M55 65c14 3 23-2 26-12-12-1-21 3-26 12z'/%3E%3Cpath d='M80 40c-4-12 0-22 9-25 1 10-2 18-9 25z'/%3E%3Cpath d='M80 40c12 2 20-2 23-11-11-1-18 3-23 11z'/%3E%3C/g%3E%3C/svg%3E");
+    --bow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 100'%3E%3Cg fill='%23b5443a'%3E%3Cpath d='M60 40C40 15 12 12 10 30s28 22 50 10z'/%3E%3Cpath d='M60 40C80 15 108 12 110 30s-28 22-50 10z'/%3E%3Cpath d='M56 44 36 96l12-6 10 8 4-52z'/%3E%3Cpath d='M64 44l20 52-12-6-10 8-4-52z'/%3E%3C/g%3E%3Cpath d='M60 40C46 26 28 22 20 28M60 40c14-14 32-18 40-12' fill='none' stroke='%23862f27' stroke-width='2'/%3E%3Ccircle cx='60' cy='41' r='8' fill='%23943a30'/%3E%3C/svg%3E");
+    --stripes: repeating-linear-gradient(135deg, #ffffff00 0 9px, #7fa9ab55 9px 11px);
+    --washi: linear-gradient(90deg, #9fc3c6e6, #b4d2d3e6 40%, #9fc3c6e6);
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html { scroll-padding-top: 72px; }
-body { margin: 0; background: linear-gradient(155deg, var(--soft), var(--pink-soft) 60%, var(--pink)) fixed; min-height: 100vh; color: var(--ink); font: 16px/1.65 "IBM Plex Sans Arabic", Tahoma, sans-serif; overflow-x: clip; overflow-wrap: anywhere; }
+body { margin: 0; background: radial-gradient(38rem 26rem at 92% 34%, #c9a9b838, #c9a9b800 70%), radial-gradient(30rem 22rem at 6% 78%, #a8cfcf44, #a8cfcf00 70%), radial-gradient(26rem 18rem at 70% 96%, #dcc3cd44, #dcc3cd00 70%), var(--cream) fixed; min-height: 100vh; color: var(--ink); font: 16px/1.65 "IBM Plex Sans Arabic", Tahoma, sans-serif; overflow-x: clip; overflow-wrap: anywhere; }
 h1, h2, h3, h4 { font-family: "Readex Pro", "IBM Plex Sans Arabic", sans-serif; line-height: 1.2; margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(28px, 4.4vw, 46px); }
 h2 { font-size: clamp(22px, 2.6vw, 30px); }
@@ -243,3 +255,122 @@ body > main:not(.band) .section { border: 1px solid var(--line); border-radius: 
     .evidence td::before { content: attr(data-title); display: block; color: var(--brand-ink); font-weight: 700; margin-bottom: 4px; }
 }
 @media (prefers-reduced-motion: no-preference) { .meter i { transition: width .4s ease; } }
+
+/* ===== طابع الكولاج المائي =====
+   ورق كريمي، شرائط واشي، بقع مائية، أزهار وأغصان وشريطة. الزخارف كلها خلفيات وعناصر زائفة، فلا تغيّر المحتوى ولا تعترض النقر. */
+body { background-attachment: fixed; }
+h1, .hero h1 { font-family: "Aref Ruqaa", "Readex Pro", serif; font-weight: 700; letter-spacing: 0; }
+h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
+
+/* رأس الصفحة: لوح فيروزي باهت مع بقعة بنفسجية وخطوط مائلة */
+.top-band, .hero {
+    position: relative; isolation: isolate; overflow: hidden;
+    background:
+        radial-gradient(22rem 12rem at 14% 20%, #c9a9b88c, #c9a9b800 70%),
+        radial-gradient(16rem 9rem at 32% 90%, #dcc3cd80, #dcc3cd00 70%),
+        var(--stripes) left top / 38% 100% no-repeat,
+        var(--tiffany);
+    color: var(--ink); box-shadow: 0 6px 20px #4a37301f;
+}
+.top-band { overflow: visible; }
+.top-band .wrap, .hero-content { position: relative; }
+/* بطاقة العنوان: ورقة كريمية ممزقة الحافة (::after)، وفوق ركنها زهرة شقائق وغصن (::before)، وشريط واشي (h1::before) */
+.top > div:first-child, .hero-content { position: relative; isolation: isolate; padding: 22px 26px 24px; margin-top: 8px; }
+.top > div:first-child::after, .hero-content::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; background: var(--paper); border-radius: 3px; pointer-events: none;
+    filter: drop-shadow(0 8px 12px #4a373026);
+    clip-path: polygon(0 3%, 6% 0, 14% 2%, 24% 0, 37% 2%, 50% 0, 63% 2%, 76% 0, 88% 2%, 100% 0, 100% 96%, 93% 100%, 81% 97%, 68% 100%, 55% 97%, 42% 100%, 29% 97%, 16% 100%, 5% 97%, 0 100%);
+}
+.top > div:first-child::before, .hero-content::before {
+    content: ""; position: absolute; top: -22px; inset-inline-end: -26px; width: 150px; height: 96px; pointer-events: none;
+    background: var(--anemone) left 0 top 4px / 70px no-repeat, var(--sprig) left 46px top 0 / 86px no-repeat;
+}
+:is(.top, .hero-content) h1 { position: static; }
+:is(.top, .hero-content) h1::before {
+    content: ""; position: absolute; top: -4px; inset-inline-start: 26px; width: 110px; height: 22px;
+    background: var(--washi); transform: rotate(-4deg); opacity: .9; pointer-events: none;
+}
+.hero-content { max-width: min(1240px, 100%); }
+.hero-content > * { position: relative; }
+.top h1 { color: var(--ink); margin-top: 8px; }
+.sub, .now small, .legend { color: var(--ink); }
+.now .big { background: var(--paper); color: var(--rust); border-radius: 4px; box-shadow: 0 6px 14px #4a373026; transform: rotate(-2deg); }
+.now > div:last-child { background: #fffaf2d9; padding: 8px 12px; border-radius: 4px; }
+.legend span { background: #fffaf2b3; padding: 1px 8px; border-radius: 3px; }
+
+/* شريط الأسابيع: قصاصات ورق */
+.wk { background: #fffaf2b3; color: var(--ink); border-radius: 3px; box-shadow: 0 2px 6px #4a373014; }
+.wk:nth-child(odd) { transform: rotate(-.6deg); }
+.wk:nth-child(even) { transform: rotate(.6deg); }
+.wk.done { background: var(--paper); }
+.wk .bar { background: #4a37301f; }
+.wk .bar i { background: var(--tiffany-deep); }
+.wk.cur { background: var(--rust); color: #fff; box-shadow: 0 6px 14px #a63d3259; }
+.wk.cur .bar { background: #ffffff55; }
+.wk.cur .bar i { background: #fff; }
+.wk.sel { outline: 3px solid var(--ink); }
+.wk.ran { box-shadow: inset 0 -3px 0 var(--tiffany-deep), 0 2px 6px #4a373014; }
+
+/* شريط الأقسام: شريط واشي فيروزي */
+.nav-band { background: linear-gradient(180deg, #fffaf2f2, #f3e9dcf2); border-bottom: 2px dashed #c9a9b8; box-shadow: 0 4px 14px #4a37301a; }
+#section-links { background: var(--paper); }
+@media (min-width: 900px) {
+    #section-links { background: none; }
+    #section-links a:hover { background: var(--soft); }
+}
+.forms-link { background: var(--rust); color: #fff !important; border-radius: 4px; box-shadow: 0 3px 8px #a63d3240; }
+
+/* الأقسام: أوراق كريمية مثبتة بشريط واشي، وفي ركنها بقعة مائية */
+.section {
+    position: relative; border-radius: 4px; border-color: #e9dccb;
+    background:
+        radial-gradient(14rem 7rem at 100% 0, #c9a9b829, #c9a9b800 70%),
+        radial-gradient(12rem 6rem at 0 100%, #a8cfcf33, #a8cfcf00 70%),
+        var(--paper);
+}
+.section::before {
+    content: ""; position: absolute; top: -10px; inset-inline-start: 28px; width: 96px; height: 22px;
+    background: var(--washi); transform: rotate(-3deg); opacity: .85; pointer-events: none; z-index: 1;
+}
+.section:nth-of-type(3n+2)::before { background: linear-gradient(90deg, #dcc3cde6, #e8d4dbe6 50%, #dcc3cde6); transform: rotate(2deg); inset-inline-start: auto; inset-inline-end: 40px; }
+.section:nth-of-type(3n)::before { background: repeating-linear-gradient(135deg, #f3e1b0 0 6px, #ead38f 6px 9px); opacity: .8; }
+.section > h2, .section > summary h2, .section > summary { color: var(--ink); }
+.section h2 { font-family: "Readex Pro", sans-serif; }
+.section h2::after { content: ""; display: block; width: 64px; height: 3px; margin-top: 6px; border-radius: 2px; background: linear-gradient(90deg, var(--rust), var(--mustard)); }
+main .wrap > .section:first-child::after {
+    content: ""; position: absolute; top: -18px; inset-inline-end: -8px; width: 64px; height: 54px;
+    background: var(--bow) center / contain no-repeat; transform: rotate(14deg); pointer-events: none;
+}
+
+/* عناصر داخلية */
+.tile { background: var(--surface-soft); border-top-color: var(--tiffany-deep); border-radius: 0 0 4px 4px; }
+.tile.warning { border-top-color: var(--coral); }
+.callout { background: #e3efecb3; border-inline-start-color: var(--tiffany-deep); border-radius: 4px; }
+.card, .panel, .link-grid a, .evidence-column, .table-scroll { border-radius: 4px; border-color: var(--line); }
+.card { background: var(--paper); }
+.tag { background: var(--tiffany-deep); border-radius: 3px; }
+.badge { background: #e3efec; }
+.badge.need { background: var(--warn-bg); }
+.tabs button { border-radius: 4px; background: var(--paper); }
+.tabs button[aria-selected="true"] { background: var(--rust); border-color: var(--rust); }
+.act { background: var(--rust); border-radius: 4px; }
+.pick, .act.soft { background: var(--soft); border-radius: 4px; }
+.meter { background: #e9dccb; }
+.meter i { background: linear-gradient(90deg, var(--tiffany), var(--tiffany-deep)); }
+.day.event { box-shadow: inset 0 -3px 0 var(--rust); color: var(--rust); background: #f6e6e2; }
+.day[aria-current="date"] { background: var(--rust); }
+thead { background: #e3efec; }
+.ev-linked, .ev-done { background: #f6eeee; border-color: var(--pink-medium); }
+.ev-done.has { background: #e3efec; }
+.callout.warning { background: var(--warn-bg); color: var(--warn-ink); border-inline-start-color: #b45309; }
+:focus-visible { outline-color: var(--rust); }
+
+/* على الجوال: الزخارف أصغر حتى لا تزاحم النص */
+@media (max-width: 760px) {
+    .top-band, .hero { background-size: auto, auto, 60% 100%, auto; }
+    .top > div:first-child::before, .hero-content::before { transform: scale(.75); transform-origin: top left; inset-inline-end: -14px; }
+    .top > div:first-child, .hero-content { padding: 16px 18px 20px; }
+    .wk:nth-child(n) { transform: none; }
+    main .wrap > .section:first-child::after { width: 48px; height: 40px; top: -14px; }
+}
+@media print { .section::before, .section h2::after, main .wrap > .section:first-child::after { display: none; } }

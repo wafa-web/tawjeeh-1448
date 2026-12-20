@@ -652,14 +652,14 @@ function drawPoster() {
     ctx.direction = "rtl";
 
     let backdrop = light;
-    let card = "#f4fffd";
+    let card = "#fffaf2";
     let accent = deepPink;
     let detailFill = light;
     if (fields.template === "pink") {
         backdrop = pink;
-        card = "#fffbfd";
+        card = "#fffaf2";
         accent = deepPink;
-        detailFill = "#fce8f1";
+        detailFill = "#f3e6ea";
     } else if (fields.template === "gradient") {
         backdrop = ctx.createLinearGradient(0, 0, 1080, designHeight);
         backdrop.addColorStop(0, tiffany);
@@ -668,7 +668,7 @@ function drawPoster() {
     } else if (fields.template === "elegant") {
         backdrop = tiffany;
         card = white;
-        detailFill = "#fce8f1";
+        detailFill = "#f3e6ea";
     }
     ctx.fillStyle = backdrop;
     ctx.fillRect(0, 0, 1080, designHeight);
