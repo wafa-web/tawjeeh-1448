@@ -13,7 +13,7 @@
     --pink-medium: #c9a9b8;
     --pink-soft: #f6eeee;
     --rose-wash: #ecc6cb;
-    --wk-teal: #c3d3d1;
+    --wk-teal: #d6efea;
     --cream: #f3e9dc;
     --paper: #fffaf2;
     --rust: #bc4b38;
@@ -305,7 +305,7 @@ h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 .wk { background: radial-gradient(circle at 30% 40%, #ffffff26 0 1px, #0000 2px) 0 0 / 9px 9px, radial-gradient(circle at 70% 70%, #6f8f8d22 0 1px, #0000 2px) 0 0 / 7px 7px, var(--wk-teal); color: var(--ink); border-radius: 3px; box-shadow: 0 2px 6px #4a37301f; }
 .wk:nth-child(odd) { transform: rotate(-.6deg); }
 .wk:nth-child(even) { transform: rotate(.6deg); }
-.wk.done { background-color: #b9cbc9; }
+.wk.done { background-color: #c8e6e0; }
 .wk:hover { filter: brightness(1.04); }
 .wk .bar { background: #4a37301f; }
 .wk .bar i { background: var(--tiffany-deep); }
