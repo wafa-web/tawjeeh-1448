@@ -20,9 +20,6 @@ const REP=[
  ["r55","28 سبتمبر (17 ربيع الآخر 1448هـ)","المجلس الطلابي","شكّلتُ المجلس الطلابي من خمس عضوات ترشّحهن زميلاتهن في الفصول، وعقدتُ الاجتماع الأول بحضورهن جميعًا (100٪): تعارف، وعرض المهام، ومساهمة العضوات في الكشف عن التنمر وإبلاغ الموجهة.",1,[1,6],"تقرير برنامج المجلس الطلابي 1448 (PDF)","https://drive.google.com/file/d/14bjxaZlP3uHvs1l89XzqZcON5K1M5ZiW/view"],
  ["r56","3 و 6 ديسمبر (23 و 26 جمادى الآخرة 1448هـ)","اليوم العالمي لذوي الإعاقة","ضمن برنامج رعاية ذوات الاحتياجات والفئات الخاصة: أشرفتُ على إذاعة مدرسية قدّمتها الطالبات في 3 ديسمبر، ونفّذتُ محاضرة توعوية بحقوق ذوي الإعاقة بفيديو «حقوقي وحقوق غيري» في 6 ديسمبر. استفادت 120 طالبة من 120 (100٪).",1,[0,3],"تقرير اليوم العالمي لذوي الإعاقة 1448 (PDF)","https://drive.google.com/file/d/15ADZeG9OGeztmfpcLfHG4HU7TUVuDv7J/view"],
  ["r57","6 ديسمبر (26 جمادى الآخرة 1448هـ)","تعزيز القيم والسلوك الإيجابي والانضباط","نفّذتُ حصة توعوية حضورية لجميع طالبات المدرسة عن السلوك المتوقع وقيم الاحترام والمسؤولية والأمانة. استفادت 120 طالبة من 120 (100٪)، وكان تفاعلهن عاليًا.",1,[1,3,5],"تقرير برنامج تعزيز السلوك الإيجابي 1448 (PDF)","https://drive.google.com/file/d/1WWJThL4Q4U6TNL_IjDoWCrm2SE_i7rRb/view"],
- ["r50","3 ديسمبر","تعزيز السلوك الإيجابي واستقبال الحالات","نفّذتُ استشارة لحالة فردية (العناد والسلوك العدواني) بالتعاون مع المستشارة النفسية.",1,[1,7],"سجل الحالات (سري)"],
- ["r51","3 ديسمبر","تعزيز السلوك الإيجابي","نفّذتُ مع المعلمات خطة تدخل سلوكي موحّدة «إشارة المرور» ببطاقات وجواز تعزيز يومي وأسبوعي، بالتعاون مع المستشارة النفسية.",1,[1],"البطاقات وجواز التعزيز"],
- ["r52","15 ديسمبر","التوعية الصحية والوقاية","نفّذتُ استشارة لحالة فردية في الوقاية من التدخين بالتعاون مع المستشارة النفسية.",1,[0,7],"سجل الحالات (سري)"],
  ["r28","23/3/1448هـ","تكريم المتفوقات","أعددتُ تقرير تكريم المتفوقات، وشمل التكريم 20 طالبة.",1,[6],"تقرير التكريم (PDF)","https://drive.google.com/file/d/1BiUt507T8VWPzcKcxk-7wZ2AN601wr_j/view"],
  ["r29","27/3/1448هـ","خط مساندة الطفل","فعّلتُ خط مساندة الطفل بالتوعية به، وأعددتُ تقرير التنفيذ.",1,[0],"تقرير خط مساندة الطفل 1448 (PDF)","https://drive.google.com/file/d/1BVPrp0iaFI7nPXfCy7YWXsgKtQE74_Uw/view"],
  ["r30","27 سبتمبر (الأسبوع السادس)","التهيئة الإرشادية للمستجدات","استقبلتُ طالبات الصف الرابع المستجدات وتعرّفتُ عليهن بعد عودتي من الإجازة.",1,[6],"الجدول الأسبوعي"],
@@ -132,7 +129,7 @@ const myLinks = () => { try { return JSON.parse(localStorage.getItem(LINKS) || "
 
 // ===== الأقسام =====
 const NEW = [
-    { id: "worklog", label: "سجل أعمالي وتقاريري", fold: false, caption: "كل عمل موثّق مع حالته وشاهده. اضغطي زر الحالة لتغييرها، و«نسخ التقرير» لنسخ تقرير مختصر تلصقينه في نور أو في ملف الشواهد.",
+    { id: "worklog", label: "سجل أعمالي وتقاريري", fold: false, caption: "كل عمل موثّق مع حالته وشاهده. اضغطي زر الحالة لتغييرها، و«نسخ التقرير» لنسخ تقرير مختصر تلصقينه في نور أو في ملف الشواهد. ما سُجّل مع المستشارة النفسية والمساعدات يظهر في «سجل المنجزات» أعلاه، فلا يتكرر هنا.",
       body: `<div class="tabs" id="rep-flt" role="group" aria-label="تصفية الأعمال"><button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="1" aria-pressed="false">نُفّذ</button><button type="button" data-f="0" aria-pressed="false">أُعدّ ولم يُنفّذ بعد</button><button type="button" data-f="noev" aria-pressed="false">شاهده لم يُحفظ</button></div>
         <p class="caption" id="rep-lead"></p><div class="rep-grid" id="rep-list"></div>
         <p class="caption">جُمعت هذه الأعمال من «رشا» ومحادثات التوجيه في Codex ومنصة «المساعد الرقمي»، دون أسماء الطالبات أو تفاصيل الحالات.</p>` },
@@ -155,8 +152,10 @@ NEW.forEach(S => {
 });
 // روابط الأقسام في الشريط، بعد «سجل المنجزات»
 const links = $("section-links"), after = links.querySelector('a[href="#donelog"]');
-const navHtml = NEW.map(S => `<a href="#${S.id}">${esc(S.label)}</a>`).join("");
-if (after) after.insertAdjacentHTML("afterend", navHtml); else links.insertAdjacentHTML("beforeend", navHtml);
+const navOf = list => list.map(S => `<a href="#${S.id}">${esc(S.label)}</a>`).join("");
+const inline = NEW.filter(S => S.id !== "import"), last = NEW.filter(S => S.id === "import");
+if (after) after.insertAdjacentHTML("afterend", navOf(inline)); else links.insertAdjacentHTML("beforeend", navOf(inline));
+links.insertAdjacentHTML("beforeend", navOf(last));
 // زر «تحليل النتائج»: لوحة المتابعة الإدارية إن حُفظ رابطها في هذا الجهاز، وإلا رابط المعلمات
 const forms = document.querySelector(".forms-link");
 const hot = document.createElement("a");
@@ -237,6 +236,11 @@ $("imp-go").addEventListener("click", () => {
     msg.textContent = parts.join("، ") + "." + (r.evMissed.length ? " شواهد بلا مقابل في الموقع: " + r.evMissed.join("، ") + "." : "") + " ستُحدَّث الصفحة الآن.";
     setTimeout(() => location.reload(), 4000);
 });
+
+// بيانات أحدث وصلت بالمزامنة أو من تبويب آخر: نقرؤها حتى لا يكتب الحفظ التالي فوقها
+const reloadW = () => { try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); W = v && typeof v === "object" ? { rep: {}, ...v } : { rep: {} }; } catch (e) { return; } rep(); };
+window.addEventListener("storage", e => { if (e.key === KEY) reloadW(); if (e.key === LINKS) setHot(); });
+window.addEventListener("tawjeeh-sync", e => { const k = e.detail?.keys || []; if (k.includes(KEY)) reloadW(); if (k.includes(LINKS)) setHot(); });
 
 rep(); frm(); kit();
 })();

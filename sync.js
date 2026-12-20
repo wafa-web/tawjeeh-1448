@@ -5,7 +5,8 @@
 // كل مفتاح يُحفظ بوقت آخر تعديل، والأحدث يفوز. يعمل الموقع كما كان إن لم يُربط أو انقطع الاتصال.
 (() => {
     const KEYS = ["tawjeeh1448.board.v1", "tawjeeh1448.worklog.v1", "tawjeeh1448.evlinks.v1", "tawjeeh1448.mylinks.v1"];
-    const URL_KEY = "tawjeeh1448.sync.url", META = "tawjeeh1448.sync.meta", RELOADED = "tawjeeh1448.sync.reloaded";
+    const URL_KEY = "tawjeeh1448.sync.url", META = "tawjeeh1448.sync.meta";
+    const MAX = 45000; // حد الخلية الواحدة في Code.gs
     const raw = Storage.prototype.setItem;
     const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
     const put = (k, v) => { try { raw.call(localStorage, k, v); } catch (e) { /* التخزين ممتلئ */ } };
@@ -20,21 +21,25 @@
     Storage.prototype.setItem = function (k, v) {
         raw.call(this, k, v);
         if (this === localStorage && KEYS.includes(k)) {
-            const m = meta(); m[k] = Date.now(); put(META, JSON.stringify(m));
+            // أحدث من آخر نسخة رآها هذا الجهاز حتى لو كانت ساعة جهاز آخر متقدمة
+            const m = meta(); m[k] = Math.max(Date.now(), (m[k] || 0) + 1); put(META, JSON.stringify(m));
             clearTimeout(timer); timer = setTimeout(push, 1500);
         }
     };
 
+    // يعيد المفاتيح التي تغيّرت، وتُبلَّغ بها الأقسام لتعيد قراءتها بدل إعادة تحميل الصفحة
     function apply(data) {
-        const m = meta(); let changed = false;
+        const m = meta(), changed = [];
         Object.entries(data || {}).forEach(([k, r]) => {
-            if (!KEYS.includes(k) || !r) return;
-            if ((r.t || 0) > (m[k] || 0) && r.value !== get(k)) { put(k, r.value); changed = true; }
+            if (!KEYS.includes(k) || !r || typeof r.value !== "string") return;
+            if ((r.t || 0) > (m[k] || 0) && r.value !== get(k)) { put(k, r.value); changed.push(k); }
             if ((r.t || 0) > (m[k] || 0)) m[k] = r.t;
         });
         put(META, JSON.stringify(m));
         return changed;
     }
+    const itemsNow = () => { const m = meta(); return KEYS.filter(k => get(k) !== null).map(k => ({ key: k, value: get(k), t: m[k] || 1 })); };
+    const tooBig = items => items.filter(it => it.value.length > MAX);
     async function call(body) {
         const url = syncUrl();
         if (!url) return null;
@@ -47,9 +52,13 @@
     async function push() {
         const url = syncUrl();
         if (!url) return;
-        const m = meta();
-        const items = KEYS.filter(k => get(k) !== null).map(k => ({ key: k, value: get(k), t: m[k] || 1 }));
-        try { status("جارٍ الحفظ في جدول Google…"); await call({ k: keyOf(url), items }); status("محفوظ في جدول Google ويظهر في كل أجهزتك"); }
+        clearTimeout(timer); timer = null;
+        const items = itemsNow(), big = tooBig(items);
+        try {
+            status("جارٍ الحفظ في جدول Google…");
+            await call({ k: keyOf(url), items });
+            status(big.length ? "حُفظ معظم بياناتك، لكن بعضها أكبر من حد الجدول فبقي في هذا الجهاز فقط" : "محفوظ في جدول Google ويظهر في كل أجهزتك");
+        }
         catch (e) { status("تعذر الحفظ في الجدول (" + e.message + ")، محفوظ في هذا الجهاز"); }
     }
     async function pull(first) {
@@ -62,10 +71,10 @@
             // ما في هذا الجهاز وأحدث من الجدول (أو ليس فيه) يُرسَل
             if (KEYS.some(k => get(k) !== null && (!data[k] || (m[k] || 0) > (data[k].t || 0)))) await push();
             else status("محفوظ في جدول Google ويظهر في كل أجهزتك");
-            if (changed) {
-                if (first && sessionStorage.getItem(RELOADED) !== "1") { sessionStorage.setItem(RELOADED, "1"); location.reload(); return; }
-                status("وصلت تحديثات من جهاز آخر، حدّثي الصفحة لرؤيتها");
-            } else sessionStorage.removeItem(RELOADED);
+            if (changed.length) {
+                window.dispatchEvent(new CustomEvent("tawjeeh-sync", { detail: { keys: changed } }));
+                if (!first) status("وصلت تحديثات من جهاز آخر وظهرت هنا");
+            }
         } catch (e) { status("تعذر الاتصال بالجدول (" + e.message + ")، محفوظ في هذا الجهاز"); }
     }
 
@@ -82,6 +91,7 @@
         input.value = syncUrl() ? syncUrl().replace(/k=.*/, "k=••••") : "";
         document.getElementById("sync-save").addEventListener("click", () => {
             const v = input.value.trim();
+            if (v.includes("••••") && syncUrl()) { pull(false); return; }
             if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec\?k=\w{8,}/.test(v)) { status("الرابط غير صحيح. انسخيه كاملًا من سجل التنفيذ، ويبدأ بـ https://script.google.com"); return; }
             put(URL_KEY, v); input.value = v.replace(/k=.*/, "k=••••"); pull(true);
         });
@@ -90,5 +100,12 @@
     }
     status(statusText || "");
     pull(true);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(false); });
+    // عند الخروج من الصفحة قبل انتهاء مهلة الإرسال: نرسل فورًا حتى لا يضيع آخر تعديل
+    function flush() {
+        if (!timer || !syncUrl() || !navigator.sendBeacon) return;
+        clearTimeout(timer); timer = null;
+        try { navigator.sendBeacon(syncUrl(), new Blob([JSON.stringify({ k: keyOf(syncUrl()), items: itemsNow() })], { type: "text/plain;charset=utf-8" })); } catch (e) { /* يُرسل في الفتح القادم */ }
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden) flush(); else pull(false); });
+    window.addEventListener("pagehide", flush);
 })();
