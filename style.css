@@ -1,7 +1,7 @@
 /* VOICE  أداة عمل يومية للموجهة الطلابية، هادئة ودافئة
    IDEA   دفتر كولاج مائي: ورق كريمي ممزق، شرائط واشي، بقع ألوان مائية، وأزهار شقائق
    PICTURE شريط الأسابيع على لوح فيروزي باهت مثل خلفية الكولاج، والأسبوع الحالي بلون الشريطة الحمراء
-   COLOUR كريمي #f3e9dc، وردي مائي #ecc6cb لخلفية الرأس، فيروزي باهت #a8cfcf للشرائط، بنفسجي مائي #c9a9b8، أحمر شريطة #bc4b38، بني الخط #4a3730، خردلي #d6a73c، ورقي #7e9a6b
+   COLOUR كريمي #f3e9dc، وردي مائي #e1c3be لخلفية الرأس، فيروزي باهت #a8cfcf للشرائط، بنفسجي مائي #c9a9b8، أحمر شريطة #bc4b38، بني الخط #4a3730، خردلي #d6a73c، ورقي #7e9a6b
    TYPE   Aref Ruqaa للعنوان الرئيسي (طابع خطّي مثل العناوين المكتوبة باليد) + Readex Pro للعناوين + IBM Plex Sans Arabic للنص */
 :root {
     color-scheme: light;
@@ -12,7 +12,7 @@
     --pink: #dcc3cd;
     --pink-medium: #c9a9b8;
     --pink-soft: #f6eeee;
-    --rose-wash: #ecc6cb;
+    --rose-wash: #e1c3be;
     --wk-teal: #d6efea;
     --cream: #f3e9dc;
     --paper: #fffaf2;
@@ -268,9 +268,9 @@ h1 { font-size: clamp(34px, 5vw, 56px); line-height: 1.25; }
 .top-band, .hero {
     position: relative; isolation: isolate; overflow: hidden;
     background:
-        radial-gradient(22rem 12rem at 14% 20%, #dba6b199, #dba6b100 70%),
-        radial-gradient(18rem 10rem at 62% 85%, #f6dfe0b3, #f6dfe000 70%),
-        radial-gradient(16rem 9rem at 88% 10%, #e2b0b980, #e2b0b900 70%),
+        radial-gradient(22rem 12rem at 14% 20%, #d2a9a899, #d2a9a800 70%),
+        radial-gradient(18rem 10rem at 62% 85%, #efdad4b3, #efdad400 70%),
+        radial-gradient(16rem 9rem at 88% 10%, #d9b3b180, #d9b3b100 70%),
         var(--stripes) left top / 38% 100% no-repeat,
         var(--rose-wash);
     color: var(--ink); box-shadow: 0 6px 20px #4a37301f;
