@@ -90,19 +90,12 @@
     // ===== حالة برنامج الأسبوع: من «سجل أعمالي» نفسه، لا من التأشير =====
     // لم يُنفّذ أو معد = 0، منفذ بلا شاهد = 50، منفذ موثق = 100. إعداد التقرير وحده لا يُحسب تنفيذًا.
     const cardPrograms = w => (WEEK_PROGRAMS[w] || []).filter(p => p !== "P16");  // P16 تقويم داخلي بلا بطاقة
-    const plannedWeeks = p => WEEKS.filter(w => (WEEK_PROGRAMS[w] || []).includes(p));
-    // تنفيذ في غير أسبوعه يُحسب لأقرب أسبوع مخطط للبرنامج؛ والمعد يُحسب لأقرب أسبوع قادم له.
-    function plannedFor(p, week, ahead) {
-        const weeks = plannedWeeks(p);
-        if (weeks.length < 2 || !week) return weeks.length < 2 ? weeks[0] : null;
-        const next = ahead && weeks.find(w => w >= week);
-        return next || weeks.reduce((best, w) => Math.abs(w - week) < Math.abs(best - week) ? w : best);
-    }
+    // يُحسب التنفيذ في أسبوعه المخطط فقط: تاريخ التنفيذ (أو تاريخ أحد الفصول) يقع في الأسبوع نفسه.
     const PCT = { "معد": 0, "منفذ": 50, "قيد المراجعة": 100, "موثق": 100, "معتمد": 100 };
     const STATE = { "معد": "أُعدّ ولم يُنفّذ بعد", "منفذ": "منفذ، يحتاج شاهدًا", "موثق": "منفذ وموثق", "قيد المراجعة": "منفذ، قيد المراجعة", "معتمد": "معتمد (بإقرارك)" };
     function programState(p, w) {
         const works = (window.tawjeehWorks ? window.tawjeehWorks.list() : []).filter(u => u.program === p && (
-            u.src === "rec" ? (u.weeks.length ? u.weeks : [null]).some(week => plannedFor(p, week, u.stage === "معد") === w)
+            u.src === "rec" ? u.weeks.includes(w)
                 : u.src === "done" && u.week === w && u.type !== "إذاعة"));
         const pct = u => u.src === "rec" && !u.evidenced ? Math.min(PCT[u.stage] || 0, 50) : PCT[u.stage] || 0;
         const best = works.sort((a, b) => pct(b) - pct(a) || (a.src === "rec" ? 0 : 1) - (b.src === "rec" ? 0 : 1))[0];
