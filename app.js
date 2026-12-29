@@ -1765,6 +1765,7 @@ async function loadDoneLog() {
     try {
         const library = await get("./programs.json");
         DONE.programs = new Map((library.programs || []).map(p => [p.id, p.name]));
+        DONE.targets = new Map((library.programs || []).map(p => [p.id, p.target_group]));
     } catch (e) { /* أسماء البرامج اختيارية للعرض */ }
     let log = null;
     try {

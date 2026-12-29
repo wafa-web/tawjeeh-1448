@@ -79,10 +79,26 @@
         { g: "مستجدات", items: S.custom[w] || [], custom: true },
     ];
     // groupsOf بترتيبها ومفاتيحها القديمة لا تتغير: عليها تأشيرات محفوظة ومتزامنة، ويحتاجها استيراد اللوحة القديمة.
-    // المعروض للتذكير: مهام الأسبوع الخاصة (EXTRA) والمستجدات فقط؛ الثابت المكرر صار في بطاقة البرنامج أو في التذكير الدائم.
-    const REMIND = ["رصد برنامج الأسبوع والسلوك الإيجابي في نور", "تحديث الحالات وزيارات أولياء الأمور في نور", "متابعة الغياب والتأخر الصباحي", "استقبال الحالات والإحالات وتسجيلها"];
+    // المعروض كله للتذكير ولا يدخل في النسبة: بنود البرنامج الخمسة بصياغة تناسبه، ثم EXTRA والمستجدات. والأعمال المستمرة في التذكير الدائم.
+    // موضوع الحصة والإذاعة حين لا يصلح اسم الأسبوع عنوانًا أمام الطالبات.
+    const TOPIC = {
+        2: "التكيف المدرسي", 3: "السلوك الإيجابي", 4: "بر الوالدين والتعاون مع الأسرة", 5: "الرفق والوقاية من التنمر",
+        6: "الانضباط والحضور المبكر", 7: "التصرف السليم وقت الأزمات والعادات الصحية", 11: "التميز وتنمية الموهبة", 12: "العادات الصحية",
+        14: "تقبّل الاختلاف واحترام الآخرين", 16: "المواظبة على الحضور", 17: "تنظيم الوقت والاستذكار",
+        18: "الاستذكار وخفض قلق الاختبار", 19: "الاجتهاد والتميز",
+    };
+    const FIRST = { 4: "لقاء أولياء الأمور: الشراكة بين الأسرة والمدرسة", 14: "جلسة فردية أو جمعية للمستفيدات: رعاية ودعم الفئات الخاصة" };
+    // بالترتيب نفسه في STD، فتبقى التأشيرات القديمة على بنودها. الفئة المستهدفة من الخطة (programs.json).
+    function programReminders(w) {
+        const lines = STD(TOPIC[w] || PROG[w]);
+        const targets = [...new Set(cardPrograms(w).map(p => DONE.targets?.get(p)).filter(Boolean))].join("؛ ");
+        if (FIRST[w]) lines[0] = FIRST[w];
+        lines[3] = "رصد البرنامج في نور" + (targets ? ` (الفئة المستهدفة: ${targets})` : "");
+        return lines;
+    }
     const keyOf = (w, g, i) => w + "|" + g + "|" + i;
     const remindersOf = w => [
+        ...programReminders(w).map((text, i) => ({ text, k: keyOf(w, "برنامج الأسبوع", i) })),
         ...(EXTRA[w] || []).map((text, i) => ({ text, k: keyOf(w, "برنامج الأسبوع", STD("").length + i) })),
         ...(S.custom[w] || []).map((text, i) => ({ text, k: keyOf(w, "مستجدات", "c" + i), del: i })),
     ];
@@ -126,7 +142,7 @@
                 <button type="button" class="act soft" id="copy-week">نسخ ملخص الأسبوع للجدول</button>
                 <span class="board-save caption" role="status"></span>
             </div>
-            <details class="panel week-always"><summary>تذكير دائم كل أسبوع (للقراءة فقط)</summary><ul>${REMIND.map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul></details>`;
+            <details class="panel week-always"><summary>تذكير دائم كل أسبوع (للقراءة فقط)</summary><ul>${CONT.map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul></details>`;
 
     // ===== شريط الأسابيع في رأس الصفحة =====
     const strip = document.getElementById("strip");
@@ -173,7 +189,7 @@
         }).join("");
         const reminders = remindersOf(sel);
         tasksSection.querySelector(".task-list").innerHTML = `<h3>لا تنسي هذا الأسبوع</h3>` + (reminders.length
-            ? `<p class="caption">تأشير اختياري لك، ولا يدخل في النسبة.</p><ul class="checklist">${reminders.map((item, i) => {
+            ? `<p class="caption">للتذكير فقط، والتأشير اختياري ولا يدخل في النسبة.</p><ul class="checklist">${reminders.map((item, i) => {
                 const on = !!S.checks[item.k], id = "task-" + sel + "-" + i;
                 return `<li class="${on ? "on" : ""}"><input type="checkbox" id="${id}" data-k="${escapeHtml(item.k)}"${on ? " checked" : ""}>
                     <label for="${id}">${escapeHtml(item.text)}</label>
