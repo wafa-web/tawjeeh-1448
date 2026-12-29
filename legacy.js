@@ -138,7 +138,7 @@ const NEW = [
     { id: "programs", label: "البرامج", fold: false, caption: "برامج الخطة الستة عشر بأسابيعها، وعدد أعمال كل برنامج في «سجل أعمالي». أعمال السجل السابق بلا برنامج محدد، فلا تُحسب هنا حتى تُحوَّل إلى تقرير.",
       body: `<div class="rep-grid" id="prog-list"></div>` },
     { id: "unified", label: "سجل أعمالي", fold: false, caption: "كل أعمالك في مكان واحد وبعدد واحد: تقارير «نماذجي»، وأعمال سجلك السابق، و«سجل المنجزات»، بلا تكرار. «منفذ · غير موثق» يعني نُفّذ ولا شاهد محفوظ له، و«معد» يعني لم يُنفّذ بعد. الربط بالبنود والمؤشرات شاهد داعم فقط، لا يعني التنفيذ ولا الاعتماد.",
-      body: `<div class="row-add"><a class="act" href="./forms.html#report">إضافة تنفيذ من «تقرير تنفيذ برنامج»</a></div>
+      body: `<div class="row-add"><a class="act" href="./forms.html#report">إضافة تنفيذ من «بطاقة البرنامج»</a></div>
         <div class="tiles" id="uni-tiles"></div>
         <div class="uni-filters" role="search">
             <label class="field">بحث <input type="search" id="uni-q" placeholder="اسم البرنامج أو العمل أو الفصل"></label>
@@ -279,7 +279,7 @@ function unified() {
         const L = r.links || {};
         const missing = [];
         if (r.executed !== false && !r.snapshot) missing.push("صورة التقرير");
-        if (r.executed !== false && !(r.photos || []).length) missing.push("صور التنفيذ");
+        if (r.executed !== false && !(r.photos || []).length && !(Array.isArray(r.classes) && r.evidenceUrl)) missing.push(Array.isArray(r.classes) ? "صورة تنفيذ أو رابط شاهد" : "صور التنفيذ");
         if ((L.groups || []).length && !(L.itemsMet || []).length) missing.push("تأكيد متطلبات بنود الاستمارة");
         return { src: "rec", id: r.id, title: r.programTitle || progName(r.program) || "تنفيذ", desc: [r.target, r.classroom && "الفصل: " + r.classroom, r.beneficiaries && "المستفيدات: " + r.beneficiaries, (r.methods || []).join("، ")].filter(Boolean).join(" · "),
             date: r.date, when: dText(r.date), week: L.week || RR.weekOf(r.date), program: r.program || "", stage: RR.stageOf(r), indicators: L.indicators || [], elements: L.elements || [],
@@ -413,7 +413,7 @@ function renderPrograms() {
         const wk = (weeks[id] || []).sort((a, b) => a - b);
         return `<article class="rc fc"><small>${esc(id)}${wk.length ? " · الأسبوع " + wk.join("، ") : ""}</small><h3>${esc(progName(id))}</h3>
             <p class="caption">${mine.length ? "في سجل أعمالي: " + mine.length + " (منفذ " + ex + "، معد " + (mine.length - ex) + ")" : "لا أعمال مسجلة لهذا البرنامج بعد"}</p>
-            <div class="rc-ctl"><a class="act soft" href="./forms.html#report">تقرير تنفيذ</a>${mine.length ? `<button type="button" class="act soft" data-prog="${esc(id)}">أعماله في سجل أعمالي</button>` : ""}</div></article>`;
+            <div class="rc-ctl">${id === "P16" ? "" : `<a class="act soft" href="./forms.html?program=${encodeURIComponent(id)}#report">فتح بطاقة البرنامج</a>`}${mine.length ? `<button type="button" class="act soft" data-prog="${esc(id)}">أعماله في سجل أعمالي</button>` : ""}</div></article>`;
     }).join("") : `<p class="caption">تعذّر تحميل قائمة البرامج الآن.</p>`;
 }
 // ===== التقرير الفصلي: من التنفيذات المسجّلة نفسها =====

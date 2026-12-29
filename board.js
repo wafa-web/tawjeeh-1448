@@ -95,6 +95,7 @@
             </div>
             <div class="meter" role="progressbar" aria-label="نسبة إنجاز مهام الأسبوع" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="week-progress caption"></p>
+            <div class="row-add week-cards"></div>
             <div class="task-list panel"></div>
             <div class="row-add">
                 <input type="text" id="new-task" placeholder="أضيفي مهمة مستجدة لهذا الأسبوع" aria-label="مهمة جديدة">
@@ -154,6 +155,9 @@
             }).join("");
             return `<h3>${G.g}</h3>${lis ? `<ul class="checklist">${lis}</ul>` : `<p class="caption">لا مستجدات بعد.</p>`}`;
         }).join("");
+        // برنامج الأسبوع يفتح بطاقته مباشرة: الاختيارات والفصول والشواهد والتقرير في مكان واحد (P16 تقويم داخلي بلا بطاقة).
+        tasksSection.querySelector(".week-cards").innerHTML = (WEEK_PROGRAMS[sel] || []).filter(p => p !== "P16").map(p =>
+            `<a class="act" href="./forms.html?program=${p}&amp;week=${sel}#report">فتح بطاقة: ${escapeHtml(DONE.programs.get(p) || PROG[sel])}</a>`).join("");
         const { done, all } = weekCount(sel);
         const pct = all ? Math.round(done * 100 / all) : 0;
         const meter = tasksSection.querySelector(".meter");

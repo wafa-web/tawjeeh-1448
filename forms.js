@@ -17,23 +17,6 @@ function selectablePrograms(data) {
     return data.programs.filter(program => program.kind !== "internal-evaluation");
 }
 
-function reportDefaults(program = {}) {
-    const objectiveLines = (values, checked) => (values || []).map(value => ({ value, checked }));
-    return {
-        fields: {
-            programTitle: program.name || "",
-            domain: (program.domain || []).join("، "),
-            target: program.target_group || "",
-        },
-        missing: Boolean(program.objectives_missing),
-        objectives: program.objectives_missing ? [] : objectiveLines(program.objectives, true),
-        official: program.objectives_missing ? [] : objectiveLines(program.official_objectives, false),
-        methods: program.suggested_methods || [],
-        outcomes: [...new Set([...(program.suggested_outcomes || []), ...outcomeBank])],
-        recommendations: [...new Set([...(program.suggested_recommendations || []), ...recommendationBank])],
-    };
-}
-
 function shortenGoal(goal = "") {
     const words = goal.trim().replace(/\s+/g, " ");
     if (words.length <= 70) return words;
@@ -116,15 +99,6 @@ const dateDescriptions = {
 };
 const tabs = [...document.querySelectorAll('[role="tab"]')];
 const forms = Object.fromEntries(Object.entries(panels).filter(([name]) => name !== "evidence").map(([name, panel]) => [name, panel.querySelector("form")]));
-const reportGroups = {
-    methods: document.getElementById("methods"),
-    objectives: document.getElementById("objectives"),
-    official: document.getElementById("official-lines"),
-    outcomes: document.getElementById("outcomes"),
-    recommendations: document.getElementById("recommendations"),
-};
-const officialDetails = document.getElementById("official-objectives");
-const missingObjectives = document.getElementById("missing-objectives");
 const procedureGroup = document.getElementById("procedures");
 const draftKeys = { report: "tawjeeh1448.reportDraft", poster: "tawjeeh1448.posterDraft" };
 const paper = {
@@ -189,47 +163,8 @@ function renderChoices(group, values, checked = []) {
     }));
 }
 
-function appendObjective(group, { value, checked }) {
-    const number = arabicNumber.format(group.children.length + 1);
-    const description = (group === reportGroups.official ? "الهدف الرسمي " : "الهدف ") + number;
-    const row = make("div");
-    row.className = "objective-line";
-    const label = make("label");
-    label.className = "choice";
-    const input = markInput("", checked);
-    input.setAttribute("aria-label", "تضمين " + description);
-    label.append(input);
-    const field = make("textarea");
-    field.rows = 2;
-    field.value = value;
-    field.setAttribute("aria-label", description);
-    row.append(label, field);
-    group.append(row);
-    return field;
-}
-
-function renderReportLists(defaults, selected = {}) {
-    renderChoices(reportGroups.methods, methods, selected.methods || defaults.methods);
-    renderChoices(reportGroups.outcomes, defaults.outcomes, selected.outcomes);
-    renderChoices(reportGroups.recommendations, defaults.recommendations, selected.recommendations);
-    for (const name of ["objectives", "official"]) {
-        reportGroups[name].replaceChildren();
-        defaults[name].forEach(line => appendObjective(reportGroups[name], line));
-    }
-    officialDetails.hidden = defaults.official.length === 0;
-    officialDetails.open = Boolean(selected.officialOpen) && !officialDetails.hidden;
-    missingObjectives.hidden = !defaults.missing;
-}
-
 function checkedValues(group) {
     return [...group.querySelectorAll("input:checked")].map(input => input.value);
-}
-
-function objectiveState(group) {
-    return [...group.children].map(row => ({
-        value: row.querySelector("textarea").value,
-        checked: row.querySelector("input").checked,
-    }));
 }
 
 function setFields(form, fields) {
@@ -255,23 +190,9 @@ function readDraft(name) {
 }
 
 function saveDraft(name) {
-    // أثناء تعديل سجل محفوظ لا تُكتب المسودة، حتى لا يُعاد حفظ التقرير نفسه سجلًا جديدًا لاحقًا.
-    if (name === "report" && (editingId || pendingLegacyId)) return;
+    if (name === "report") { saveCardDraft(); return; }
     const state = { fields: readFields(forms[name]) };
     state.fields.program = pendingPrograms[name] || state.fields.program;
-    if (name === "report") {
-        state.lists = {
-            methods: checkedValues(reportGroups.methods),
-            objectives: objectiveState(reportGroups.objectives),
-            official: objectiveState(reportGroups.official),
-            officialOpen: officialDetails.open,
-            missing: !missingObjectives.hidden,
-            outcomes: [...reportGroups.outcomes.querySelectorAll("input")].map(input => input.value),
-            recommendations: [...reportGroups.recommendations.querySelectorAll("input")].map(input => input.value),
-            outcomesChecked: checkedValues(reportGroups.outcomes),
-            recommendationsChecked: checkedValues(reportGroups.recommendations),
-        };
-    }
     try {
         localStorage.setItem(draftKeys[name], JSON.stringify(state));
     } catch {
@@ -290,13 +211,6 @@ function restoreDraft(name) {
     const { program, ...fields } = state.fields;
     pendingPrograms[name] = program;
     setFields(forms[name], fields);
-    if (name === "report" && state.lists) {
-        renderReportLists(state.lists, {
-            outcomes: state.lists.outcomesChecked,
-            recommendations: state.lists.recommendationsChecked,
-            officialOpen: state.lists.officialOpen,
-        });
-    }
 }
 
 async function loadPrograms() {
@@ -315,32 +229,26 @@ async function loadPrograms() {
         }
     } catch {
         document.getElementById("library-error").hidden = false;
+        programSelect.disabled = false;
     }
+    programSelect.add(new Option("برنامج آخر أكتبه بنفسي", "other"));
 }
 
 function applyProgram(name) {
+    if (name === "report") { changeProgram(); return; }
     const form = forms[name];
     const program = programs.get(form.elements.program.value);
-    if (name === "report") {
-        const defaults = reportDefaults(program);
-        setFields(form, defaults.fields);
-        renderReportLists(defaults);
-    } else {
-        setFields(form, {
-            title: program?.name || "",
-            tagline: shortenGoal(program?.general_goal),
-            target: program?.target_group || "",
-        });
-    }
+    setFields(form, {
+        title: program?.name || "",
+        tagline: shortenGoal(program?.general_goal),
+        target: program?.target_group || "",
+    });
 }
 
 function updateHelpers(name) {
     const fields = forms[name].elements;
     const [weekday, , hijri] = dateParts(fields.date.value);
     dateDescriptions[name].textContent = [weekday, hijri].filter(Boolean).join(" · ");
-    if (name === "report") {
-        fields.otherMethod.closest("label").hidden = !checkedValues(reportGroups.methods).includes(other);
-    }
     if (name === "referral") {
         fields.otherReason.closest("label").hidden = fields.reason.value !== other;
         fields.otherRecipient.closest("label").hidden = fields.recipient.value !== other;
@@ -348,10 +256,229 @@ function updateHelpers(name) {
     }
 }
 
+// ===== بطاقة البرنامج: مكان واحد للاختيارات والفصول والشواهد =====
+// لا شيء مؤشّر مسبقًا: خيارات الخطة تُعرض أولًا بعلامة «من الخطة»، والموجهة وحدها تختار.
+const uniqueTexts = values => [...new Set((values || []).map(value => String(value || "").trim()).filter(Boolean))];
+const ALL_CLASSES = "كل التنفيذ";
+const NO_CLASS = "بدون تحديد الفصل";
+const MAX_PHOTOS = 8;
+const CARD_LISTS = [
+    { key: "domains", title: "المجال", plan: p => p.domain, bank: ["تربوي", "وقائي", "نفسي", "اجتماعي", "صحي", "مهني"] },
+    { key: "targets", title: "الفئة المستهدفة", plan: p => [p.target_group], bank: ["جميع الطالبات", "طالبات الصف الرابع", "طالبات الصف الخامس", "طالبات الصف السادس",
+        "المتأخرات دراسيًا", "المتفوقات والموهوبات", "متكررات الغياب والتأخر", "الطالبات المستجدات", "الفئات الخاصة", "أولياء الأمور", "المعلمات"] },
+    { key: "methods", title: "أساليب التنفيذ", plan: p => p.suggested_methods, bank: methods.filter(value => value !== other) },
+    { key: "objectives", title: "الأهداف", plan: p => p.objectives_missing ? [] : [...(p.objectives || []), ...(p.official_objectives || [])], bank: [] },
+    { key: "outcomes", title: "النتائج", plan: p => p.suggested_outcomes, bank: outcomeBank },
+    { key: "recommendations", title: "التوصيات", plan: p => p.suggested_recommendations, bank: recommendationBank },
+];
+const CLASS_KEY = "tawjeeh1448.classNames";
+const DEFAULT_CLASSES = ["رابع 1", "رابع 2", "خامس 1", "خامس 2", "سادس 1", "سادس 2", "المدرسة كلها", "أولياء الأمور"];
+const programSelect = forms.report.elements.program;
+const titleField = forms.report.elements.programTitle;
+const titleBox = document.getElementById("title-box");
+const cardLists = document.getElementById("card-lists");
+const classRows = document.getElementById("class-rows");
+const classNamesBox = document.getElementById("class-names");
+const linkList = document.getElementById("evidence-links");
+const linkInput = document.getElementById("evidence-link");
+const linkError = document.getElementById("evidence-link-error");
+const evidenceFor = document.getElementById("evidence-for");
 const photoInput = document.getElementById("photo-input");
 const photoList = document.getElementById("photo-list");
 const photoStatus = document.getElementById("photo-status");
 let photos = [];
+let photosLoading = false;
+let currentKey = "";             // البرنامج المختار في البطاقة الآن: لكل برنامج مسودته
+let chosen = {};                 // اختيارات كل قائمة
+let classState = new Map();      // اسم الفصل ← { on, date, count }
+let evidenceLinks = [];          // [{ url, for }]
+
+function readClassNames() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(CLASS_KEY));
+        if (Array.isArray(saved) && uniqueTexts(saved).length) return uniqueTexts(saved);
+    } catch { /* القائمة الأصلية */ }
+    return DEFAULT_CLASSES;
+}
+const doneClasses = () => [...classState].filter(([, row]) => row.on).map(([name, row]) => ({ name, date: row.date, count: row.count }));
+
+function cardChanged() {
+    renderCardSummary();
+    linkMap.hidden = true;  // خريطة الربط تُفتح من جديد بعد أي تغيير حتى تطابق ما سيُحفظ
+    draftTimers.report.schedule();
+}
+function renderCardSummary() {
+    const done = doneClasses();
+    const total = done.reduce((sum, row) => sum + (Number(row.count) || 0), 0);
+    const evidenceCount = photos.length + remotePhotos.length + evidenceLinks.length;
+    const text = document.getElementById("card-sum"), stage = document.getElementById("card-stage");
+    text.textContent = currentKey ? `الفصول: ${done.length} · المستفيدات: ${total} · الشواهد: ${evidenceCount}` : "ابدئي باختيار البرنامج";
+    stage.hidden = !currentKey;
+    stage.textContent = !done.length ? "معد، لم يُنفّذ" : evidenceCount ? "منفذ وموثق" : "منفذ، يحتاج شاهدًا";
+    stage.dataset.stage = !done.length ? "ready" : evidenceCount ? "have" : "need";
+}
+
+function renderCardList(list) {
+    const { key, title } = list;
+    const program = programs.get(currentKey) || {};
+    const plan = uniqueTexts(list.plan(program));
+    const options = uniqueTexts([...plan, ...list.bank, ...chosen[key]]);
+    const box = make("fieldset");
+    box.className = "wide";
+    const count = make("p");
+    count.className = "caption";
+    count.setAttribute("aria-live", "polite");
+    const updateCount = () => { count.textContent = chosen[key].size ? "اخترتِ " + arabicNumber.format(chosen[key].size) : "لم تختاري شيئًا بعد"; };
+    const chips = make("div");
+    chips.className = "chips";
+    const addChip = text => {
+        const label = make("label");
+        label.className = "chip";
+        const input = markInput(text, chosen[key].has(text));
+        input.addEventListener("input", () => {
+            if (input.checked) chosen[key].add(text); else chosen[key].delete(text);
+            updateCount();
+            cardChanged();
+        });
+        label.append(input, make("span", text));
+        if (plan.includes(text)) {
+            const tag = make("small", "من الخطة");
+            tag.className = "plan-tag";
+            label.append(tag);
+        }
+        chips.append(label);
+    };
+    options.forEach(addChip);
+    const row = make("div");
+    row.className = "own-option";
+    const field = make("input");
+    field.type = "text";
+    field.placeholder = "خيار آخر أكتبه بنفسي";
+    field.setAttribute("aria-label", "خيار آخر في " + title);
+    const add = make("button", "إضافة");
+    add.type = "button";
+    const note = make("p");
+    note.className = "field-error";
+    note.setAttribute("role", "status");
+    const addOwn = () => {
+        const text = field.value.trim();
+        if (!text) { note.textContent = "اكتبي الخيار أولًا."; field.focus(); return; }
+        if (options.includes(text)) { note.textContent = "هذا الخيار موجود في القائمة."; return; }
+        options.push(text);
+        chosen[key].add(text);
+        addChip(text);
+        field.value = "";
+        note.textContent = "";
+        updateCount();
+        cardChanged();
+    };
+    add.addEventListener("click", addOwn);
+    field.addEventListener("input", () => { note.textContent = ""; });
+    field.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); addOwn(); } });
+    row.append(field, add);
+    updateCount();
+    box.append(make("legend", title), count, chips, row, note);
+    return box;
+}
+const renderCardLists = () => cardLists.replaceChildren(...CARD_LISTS.map(renderCardList));
+
+function renderClassRows() {
+    classRows.replaceChildren(...[...classState].map(([name, row]) => {
+        const line = make("div");
+        line.className = "class-row";
+        const label = make("label");
+        label.className = "choice";
+        const box = markInput(name, row.on);
+        label.append(box, make("span", name));
+        const date = make("input");
+        date.type = "date";
+        date.max = today();
+        date.value = row.date;
+        date.setAttribute("aria-label", "تاريخ التنفيذ: " + name);
+        const count = make("input");
+        count.type = "number";
+        count.min = 1;
+        count.step = 1;
+        count.inputMode = "numeric";
+        count.placeholder = "عدد المستفيدات";
+        count.value = row.count;
+        count.setAttribute("aria-label", "عدد المستفيدات: " + name);
+        const show = () => { date.hidden = count.hidden = !row.on; };
+        box.addEventListener("input", () => { row.on = box.checked; show(); renderEvidenceFor(); cardChanged(); });
+        date.addEventListener("input", () => { row.date = date.value; cardChanged(); });
+        count.addEventListener("input", () => { row.count = count.value; cardChanged(); });
+        show();
+        line.append(label, date, count);
+        return line;
+    }));
+}
+function setClasses(classes) {
+    classState = new Map(uniqueTexts([...readClassNames(), ...classes.map(row => row.name)]).map(name => {
+        const row = classes.find(item => item.name === name);
+        return [name, { on: Boolean(row), date: row?.date || "", count: String(row?.count ?? "") }];
+    }));
+    classNamesBox.value = readClassNames().join("\n");
+    renderClassRows();
+    renderEvidenceFor();
+}
+document.getElementById("class-names-save").addEventListener("click", () => {
+    const names = uniqueTexts(classNamesBox.value.split("\n"));
+    const status = document.getElementById("class-names-status");
+    if (!names.length) { status.textContent = "اكتبي فصلًا واحدًا على الأقل."; return; }
+    try { localStorage.setItem(CLASS_KEY, JSON.stringify(names)); } catch { status.textContent = "تعذّر حفظ القائمة في هذا المتصفح."; return; }
+    setClasses(doneClasses());
+    cardChanged();
+    status.textContent = "حُفظت قائمة الفصول في هذا الجهاز. الفصول المؤشّرة في هذه البطاقة باقية.";
+});
+
+const evidenceTargets = () => [ALL_CLASSES, ...doneClasses().map(row => row.name)];
+function targetOptions(select, value) {
+    select.replaceChildren(...uniqueTexts([...evidenceTargets(), value]).map(name => new Option(name, name)));
+    select.value = value;
+}
+function renderEvidenceFor() {
+    targetOptions(evidenceFor, evidenceTargets().includes(evidenceFor.value) ? evidenceFor.value : ALL_CLASSES);
+    renderPhotos();
+    renderEvidenceLinks();
+}
+function targetPicker(item, label) {
+    const select = make("select");
+    select.setAttribute("aria-label", label + " يخص");
+    targetOptions(select, item.for || ALL_CLASSES);
+    select.addEventListener("input", () => { item.for = select.value; cardChanged(); });
+    return select;
+}
+function renderEvidenceLinks() {
+    linkList.replaceChildren(...evidenceLinks.map((item, index) => {
+        const li = make("li");
+        const link = make("a", item.url);
+        link.href = item.url;
+        link.target = "_blank";
+        link.rel = "noopener";
+        const remove = make("button", "إزالة");
+        remove.type = "button";
+        remove.setAttribute("aria-label", "إزالة الرابط " + arabicNumber.format(index + 1));
+        remove.addEventListener("click", () => { evidenceLinks.splice(index, 1); renderEvidenceLinks(); cardChanged(); linkInput.focus(); });
+        li.append(link, targetPicker(item, "الرابط"), remove);
+        return li;
+    }));
+}
+function addEvidenceLink() {
+    const url = linkInput.value.trim();
+    let valid = false;
+    try { valid = new URL(url).protocol === "https:"; } catch { valid = false; }
+    if (!valid) { linkError.textContent = "الصقي رابطًا كاملًا يبدأ بـ https://"; linkInput.focus(); return false; }
+    if (evidenceLinks.some(item => item.url === url)) { linkError.textContent = "هذا الرابط مضاف من قبل."; return false; }
+    evidenceLinks.push({ url, for: evidenceFor.value });
+    linkInput.value = "";
+    linkError.textContent = "";
+    renderEvidenceLinks();
+    cardChanged();
+    return true;
+}
+document.getElementById("evidence-link-add").addEventListener("click", addEvidenceLink);
+linkInput.addEventListener("input", () => { linkError.textContent = ""; });
+linkInput.addEventListener("keydown", event => { if (event.key === "Enter") { event.preventDefault(); addEvidenceLink(); } });
 
 function photoImage(photo, number) {
     const img = make("img");
@@ -359,7 +486,6 @@ function photoImage(photo, number) {
     img.alt = "صورة التنفيذ " + arabicNumber.format(number);
     return img;
 }
-
 function renderPhotos() {
     photoList.replaceChildren(...photos.filter(photo => photo.url).map((photo, index) => {
         const figure = make("figure");
@@ -370,50 +496,180 @@ function renderPhotos() {
             photos = photos.filter(item => item !== photo);
             photoStatus.textContent = "";
             renderPhotos();
+            cardChanged();
             (photoList.querySelectorAll("button")[index] || photoInput).focus();
         });
-        figure.append(photoImage(photo, index + 1), remove);
+        figure.append(photoImage(photo, index + 1), targetPicker(photo, "الصورة " + arabicNumber.format(index + 1)), remove);
         return figure;
     }));
 }
-
-photoInput.addEventListener("change", () => {
+// تُصغَّر الصورة الكبيرة قبل الحفظ حتى لا تثقل التقرير ولا مساحة الجهاز.
+async function readPhoto(file) {
+    const source = URL.createObjectURL(file);
+    try {
+        const image = new Image();
+        await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = source; });
+        const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = make("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.86);
+    } finally { URL.revokeObjectURL(source); }
+}
+photoInput.addEventListener("change", async () => {
     const files = [...photoInput.files];
     photoInput.value = "";
     const images = files.filter(file => !file.type || file.type.startsWith("image/"));
-    const available = 4 - photos.length;
-    photoStatus.textContent = images.length > available ? "يمكن إضافة أربع صور فقط." : "";
-    if (images.length !== files.length) photoStatus.textContent += " اختاري ملفات صور.";
-    for (const file of images.slice(0, available)) {
-        const photo = {};
-        photos.push(photo);
-        const reader = new FileReader();
-        const failed = () => {
-            if (!photos.includes(photo)) return;
-            photos = photos.filter(item => item !== photo);
-            photoStatus.textContent = "تعذّرت قراءة إحدى الصور.";
-            renderPhotos();
-        };
-        reader.addEventListener("error", failed);
-        reader.addEventListener("load", () => {
-            if (!photos.includes(photo)) return;
-            const image = new Image();
-            image.onerror = failed;
-            image.onload = () => {
-                if (!photos.includes(photo)) return;
-                photo.url = reader.result;
-                renderPhotos();
-            };
-            image.src = reader.result;
-        });
-        reader.readAsDataURL(file);
-    }
+    const available = Math.max(0, MAX_PHOTOS - photos.length - remotePhotos.length);
+    const notes = [];
+    if (images.length > available) notes.push("يمكن إضافة ثماني صور فقط.");
+    if (images.length !== files.length) notes.push("اختاري ملفات صور.");
+    photoStatus.textContent = notes.join(" ");
+    const added = images.slice(0, available).map(file => ({ file, photo: { for: evidenceFor.value } }));
+    photos.push(...added.map(item => item.photo));
+    await Promise.all(added.map(async ({ file, photo }) => {
+        try { photo.url = await readPhoto(file); }
+        catch { photos = photos.filter(item => item !== photo); photoStatus.textContent = "تعذّرت قراءة إحدى الصور."; }
+    }));
+    renderPhotos();
+    cardChanged();
 });
 
-document.getElementById("add-objective").addEventListener("click", () => {
-    appendObjective(reportGroups.objectives, { value: "", checked: true }).focus();
-    draftTimers.report.schedule();
-});
+// السجلات والمسودات السابقة لها فصل واحد وعدد واحد: تُعرض صفًا واحدًا في جدول الفصول دون فقد شيء.
+function classesOf(rec, onlyIfFilled) {
+    if (Array.isArray(rec.classes)) return rec.classes;
+    if (rec.executed === false || (onlyIfFilled && !rec.classroom && !rec.beneficiaries)) return [];
+    return [{ name: (rec.classroom || "").trim() || NO_CLASS, date: rec.date || "", count: String(rec.beneficiaries ?? "") }];
+}
+function fillCard(rec = {}, { draft = false } = {}) {
+    const program = programs.get(currentKey);
+    const title = (rec.programTitle || "").trim();
+    const ownTitle = currentKey === "other" || Boolean(title && title !== program?.name);
+    titleBox.hidden = !ownTitle;
+    chosen = {
+        domains: new Set(rec.domains || uniqueTexts(String(rec.domain || "").split("،"))),
+        targets: new Set(rec.targets || uniqueTexts([rec.target])),
+        methods: new Set(rec.methods), objectives: new Set(rec.objectives), outcomes: new Set(rec.outcomes), recommendations: new Set(rec.recommendations),
+    };
+    setFields(forms.report, { programTitle: ownTitle ? title : "", date: rec.date || today(), time: rec.time || "", place: rec.place || "",
+        outcomeNote: rec.outcomeNote || "", recommendationNote: rec.recommendationNote || "", review: rec.review || "" });
+    evidenceLinks = (rec.evidenceLinks || (rec.evidenceUrl ? [{ url: rec.evidenceUrl, for: ALL_CLASSES }] : []))
+        .filter(item => /^https?:\/\//.test(item?.url || "")).map(item => ({ url: item.url, for: item.for || ALL_CLASSES }));
+    evidenceFor.value = ALL_CLASSES;
+    renderCardLists();
+    setClasses(Object.keys(rec).length ? classesOf(rec, draft) : []);
+    linkInput.value = "";
+    linkError.textContent = "";
+    renderCardSummary();
+}
+function selectProgram(id, title) {
+    if (id && ![...programSelect.options].some(option => option.value === id)) programSelect.add(new Option(title || id, id));
+    programSelect.value = id;
+    currentKey = id;
+    document.getElementById("card-body").hidden = !id;
+}
+const programTitleOf = key => (titleBox.hidden ? "" : titleField.value.trim()) || (key === "other" ? "" : programs.get(key)?.name || [...programSelect.options].find(option => key && option.value === key)?.text || "");
+
+// ===== المسودات: لكل برنامج مسودته، فالانتقال من برنامج إلى آخر لا يمحو شيئًا =====
+function readCards() {
+    const state = readDraft("report");
+    if (state?.cards) return state.cards;
+    if (!state?.fields) return {};
+    const f = state.fields, l = state.lists || {};  // مسودة من النموذج السابق
+    const lines = [...(l.objectives || []), ...(l.official || [])].filter(line => line.checked && line.value.trim()).map(line => line.value.trim());
+    if (!f.program && !f.programTitle && !f.classroom && !f.beneficiaries && !lines.length) return {};
+    return { [f.program || "other"]: { t: 1, rec: { programTitle: f.programTitle, domain: f.domain, target: f.target, classroom: f.classroom, date: f.date, time: f.time, place: f.place,
+        beneficiaries: f.beneficiaries, executed: f.executed !== "0", methods: withOther(l.methods || [], f.otherMethod || ""), objectives: lines, outcomes: l.outcomesChecked, recommendations: l.recommendationsChecked,
+        outcomeNote: f.outcomeNote, recommendationNote: f.recommendationNote, review: f.review, evidenceUrl: f.evidenceUrl } } };
+}
+function writeCards(cards) {
+    try {
+        if (Object.keys(cards).length) localStorage.setItem(draftKeys.report, JSON.stringify({ cards }));
+        else localStorage.removeItem(draftKeys.report);
+    } catch { /* التعبئة والطباعة تعملان ولو تعذّر التخزين */ }
+}
+function cardHasContent(rec) {
+    return CARD_LISTS.some(list => rec[list.key].length) || rec.classes.length || rec.evidenceLinks.length || photos.length || !titleBox.hidden && rec.programTitle ||
+        rec.outcomeNote || rec.recommendationNote || rec.place || rec.time;
+}
+function saveCardDraft() {
+    // أثناء تعديل سجل محفوظ لا تُكتب المسودة، حتى لا يُعاد حفظ التقرير نفسه سجلًا جديدًا لاحقًا.
+    if (editingId || pendingLegacyId || !cardReady) return;
+    const cards = readCards(), rec = formRecord();
+    if (cardHasContent(rec)) cards[currentKey] = { t: Date.now(), photos: photos.length, rec }; else delete cards[currentKey];
+    writeCards(cards);
+}
+function dropCardDraft(key) { const cards = readCards(); delete cards[key]; writeCards(cards); }
+function openCard(id, carry) {
+    const saved = readCards()[id];
+    selectProgram(id);
+    fillCard(saved?.rec || carry || {}, { draft: Boolean(saved) });
+    photoStatus.textContent = saved?.photos ? "الصور لا تُحفظ في المسودة. أضيفيها من جديد." : "";
+    return Boolean(saved);
+}
+function changeProgram() {
+    const next = programSelect.value;
+    if (editingId || pendingLegacyId) {  // تصحيح اسم البرنامج في سجل محفوظ: تبقى الاختيارات والفصول والشواهد
+        const rec = formRecord();
+        selectProgram(next);
+        fillCard({ ...rec, programTitle: next === "other" ? rec.programTitle : "" });
+        cardChanged();
+        return;
+    }
+    if (photos.length && currentKey && !window.confirm("الصور التي أضفتِها لم تُحفظ بعد، وتغيير البرنامج يزيلها من البطاقة. متابعة؟")) { programSelect.value = currentKey; return; }
+    draftTimers.report.cancel();
+    saveCardDraft();
+    photos = [];
+    recBanner.hidden = true;
+    const restored = openCard(next);
+    if (restored) showBanner("فُتحت مسودتك السابقة لهذا البرنامج. لم تُحفظ في سجل أعمالي بعد.", false);
+    cardChanged();
+}
+// يفتح البطاقة من برنامج الأسبوع (forms.html?program=P05&week=4): العمل المحفوظ لهذا الأسبوع يُفتح نفسه ولا تُنشأ نسخة ثانية.
+function openProgramCard(id, week) {
+    const inWeek = rec => !week || [rec.date, ...(rec.classes || []).map(row => row.date)].some(date => R.weekOf(date) === week);
+    const all = R ? R.list().filter(rec => rec.program === id) : [];
+    const mine = all.filter(inWeek);
+    if (mine.length) {
+        loadRecord(mine[0]);
+        if (mine.length > 1) recBanner.append(" لهذا البرنامج أعمال محفوظة أخرى تجدينها في سجل أعمالي.");
+        return;
+    }
+    const restored = openCard(id);
+    if (restored) showBanner("فُتحت مسودتك السابقة لهذا البرنامج. لم تُحفظ في سجل أعمالي بعد.", false);
+    else if (all.length) {
+        showBanner("بطاقة جديدة لهذا الأسبوع. لهذا البرنامج عمل محفوظ بتاريخ آخر:", false);
+        all.slice(0, 3).forEach(rec => { const link = make("a", dateParts(rec.date)[1] || "فتحه"); link.href = "./forms.html?record=" + encodeURIComponent(rec.id) + "#report"; recBanner.append(" ", link); });
+    }
+}
+// يتحقق قبل المعاينة والحفظ، ويضع المؤشر في مكان النقص.
+function cardProblem() {
+    if (!currentKey) return ["اختاري البرنامج أولًا.", programSelect];
+    if (!programTitleOf(currentKey)) return ["اكتبي اسم البرنامج أولًا.", titleField];
+    if (photosLoading || photos.some(photo => !photo.url)) return ["انتظري لحظة حتى يكتمل فتح الصور.", photoInput];
+    if (linkInput.value.trim() && !addEvidenceLink()) return ["راجعي رابط الشاهد المكتوب، أو امسحيه.", linkInput];
+    const rows = [...classRows.children];
+    let index = -1;
+    for (const [name, row] of classState) {
+        index += 1;
+        if (!row.on) continue;
+        const [, date, count] = rows[index].children;
+        if (!row.date) return ["اكتبي تاريخ التنفيذ: " + name + ".", date];
+        if (row.date > today()) return ["تاريخ التنفيذ في المستقبل: " + name + ". لا تؤشّري الفصل قبل التنفيذ.", date];
+        if (!(Number.isInteger(Number(row.count)) && Number(row.count) > 0)) return ["اكتبي عدد المستفيدات الفعلي: " + name + ".", count];
+    }
+    return null;
+}
+function cardIsReady() {
+    const problem = cardProblem();
+    driveStatus.textContent = problem ? problem[0] : "";
+    if (problem) problem[1].focus();
+    return !problem;
+}
 
 function printHeader(title, schoolName, schoolYear) {
     const header = make("header");
@@ -469,31 +725,66 @@ function printSignatures(referral = false) {
     return footer;
 }
 
+// التقرير الرسمي: ما اختارته الموجهة فقط، والقوائم الفارغة لا تظهر. مكان الختم والتوقيع يبقى فارغًا لما بعد الطباعة.
 function buildReport() {
     const fields = readFields(forms.report);
-    const appliedMethods = withOther(checkedValues(reportGroups.methods), fields.otherMethod);
-    const objectives = [...objectiveState(reportGroups.objectives), ...objectiveState(reportGroups.official)]
-        .filter(line => line.checked && line.value.trim()).map(line => line.value.trim());
+    const rec = formRecord();
+    const day = value => dateParts(value).slice(0, 2).join(" ");
+    const last = rec.classes.map(row => row.date).sort().pop();
+    const onlyClasses = rec.classes.every(row => /[0-9٠-٩]/.test(row.name));
     paper.report.replaceChildren(
         printHeader("تقرير تنفيذ برنامج إرشادي", fields.school, fields.year),
         printTable([
-            ["الصفة", fields.role], ["البرنامج", fields.programTitle], ["المجال", fields.domain],
-            ["الفئة المستهدفة", fields.target], ["الفصل", fields.classroom], ["التاريخ", dateParts(fields.date).join(" · ")],
-            ["المكان", fields.place], ["الوقت", formatTime(fields.time)],
-            ["أساليب التنفيذ", appliedMethods.join("، ")], ["عدد المستفيدات", fields.beneficiaries],
+            ["الصفة", fields.role], ["البرنامج", rec.programTitle], ["المجال", rec.domain], ["الفئة المستهدفة", rec.target],
+            ["أساليب التنفيذ", rec.methods.join("، ")], ["حالة التنفيذ", rec.executed ? "" : "مُعدّ ولم يُنفّذ بعد"],
+            ["تاريخ التنفيذ", !rec.executed ? "" : last === rec.date ? dateParts(rec.date).join(" · ") : "من " + day(rec.date) + " إلى " + day(last)],
+            ["المكان", rec.place], ["الوقت", formatTime(rec.time)],
+            [onlyClasses ? "عدد الفصول" : "عدد الفصول والمجموعات", rec.executed ? arabicNumber.format(rec.classes.length) : ""],
+            ["عدد المستفيدات", rec.executed ? arabicNumber.format(Number(rec.beneficiaries)) : ""],
         ]),
-        printList("الأهداف", objectives, "", true),
-        printList("النتائج", checkedValues(reportGroups.outcomes), fields.outcomeNote),
-        printList("التوصيات", checkedValues(reportGroups.recommendations), fields.recommendationNote),
     );
+    if (rec.classes.length) {
+        const table = make("table"), head = make("thead"), body = make("tbody"), row = make("tr");
+        table.className = "print-classes";
+        [onlyClasses ? "الفصل" : "الفصل أو المجموعة", "التاريخ", "عدد المستفيدات"].forEach(text => { const cell = make("th", text); cell.scope = "col"; row.append(cell); });
+        head.append(row);
+        rec.classes.forEach(item => { const line = make("tr"); line.append(make("td", item.name), make("td", day(item.date)), make("td", arabicNumber.format(Number(item.count)))); body.append(line); });
+        table.append(head, body);
+        paper.report.append(make("h2", onlyClasses ? "الفصول المنفذة" : "الفصول والمجموعات المنفذة"), table);
+    }
+    if (rec.objectives.length) paper.report.append(printList("الأهداف", rec.objectives, "", true));
+    if (rec.outcomes.length || rec.outcomeNote.trim()) paper.report.append(printList("النتائج", rec.outcomes, rec.outcomeNote));
+    if (rec.recommendations.length || rec.recommendationNote.trim()) paper.report.append(printList("التوصيات", rec.recommendations, rec.recommendationNote));
     const readyPhotos = photos.filter(photo => photo.url);
     if (readyPhotos.length) {
         const grid = make("div");
         grid.className = "print-photos";
-        grid.append(...readyPhotos.map((photo, index) => photoImage(photo, index + 1)));
+        grid.append(...readyPhotos.map((photo, index) => {
+            const figure = make("figure");
+            figure.append(photoImage(photo, index + 1));
+            if (photo.for && photo.for !== ALL_CLASSES) figure.append(make("figcaption", photo.for));
+            return figure;
+        }));
         paper.report.append(make("h2", "صور التنفيذ"), grid);
     }
-    paper.report.append(printSignatures());
+    if (rec.evidenceLinks.length) paper.report.append(printList("روابط الشواهد", rec.evidenceLinks.map(item => item.url + (item.for !== ALL_CLASSES ? " · " + item.for : ""))));
+    const signs = make("footer");
+    signs.className = "print-signatures with-stamp";
+    const person = (role, name) => {
+        const cell = make("div");
+        cell.className = "sign";
+        const line = make("div");
+        line.className = "sign-line";
+        cell.append(make("strong", role), make("p", name), line, make("p", "التوقيع"));
+        return cell;
+    };
+    const stamp = make("div");
+    stamp.className = "sign";
+    const circle = make("div", "مكان الختم");
+    circle.className = "sign-stamp";
+    stamp.append(make("strong", "ختم المدرسة"), circle);
+    signs.append(person("الموجهة الطلابية", "وفاء الطاسان"), stamp, person("مديرة المدرسة", "ندى برك الخضير"));
+    paper.report.append(signs);
 }
 
 function buildReferral() {
@@ -1015,39 +1306,16 @@ const safeName = text => String(text || "").replace(/[\\/:*?"<>|]+/g, "-").trim(
 function evidenceFileName(item) {
     return `${item.kind === "poster" ? "إعلان" : "شواهد"} - ${safeName(item.program)} - ${item.date || "بدون تاريخ"}.png`;
 }
+// المعاينة لا تحفظ شاهدًا: صورة التقرير تُحفظ مرة واحدة عند «حفظ التنفيذ في سجل أعمالي»، فلا يتكرر الشاهد ولا يُحفظ لبرنامج لم يُنفّذ.
 async function saveReportEvidence() {
-    // تقرير من سجل أعمالي: صورته تُحفظ مرة واحدة عند «حفظ التنفيذ في سجل أعمالي»، فالمعاينة لا تنشئ شاهدًا مكررًا.
-    if (editingId) {
-        paperLink.replaceChildren();
-        try {
-            lastSnapshot = { id: "rec:" + editingId, program: (readFields(forms.report).programTitle || "").trim() || "برنامج بدون اسم", date: readFields(forms.report).date, blob: await paperToPng(paper.report), saved: Date.now() };
-            paperImage.hidden = false;
-            paperDrive.hidden = false;
-            paperSaved.textContent = "هذه معاينة لتقرير محفوظ في سجل أعمالي. تُحدَّث صورته في «شواهدي» عند الضغط على «حفظ التنفيذ في سجل أعمالي».";
-        } catch {
-            paperSaved.textContent = "هذا المتصفح لا يدعم تحويل التقرير إلى صورة. استخدمي «طباعة / حفظ PDF».";
-        }
-        return;
-    }
-    const fields = readFields(forms.report);
-    const program = (fields.programTitle || "").trim() || "برنامج بدون اسم";
-    const date = fields.date || today();
-    paperSaved.textContent = "جارٍ حفظ صورة التقرير في «شواهدي»…";
     paperLink.replaceChildren();
     try {
-        const blob = await paperToPng(paper.report);
-        const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
-        lastSnapshot = item;
+        const rec = formRecord();
+        lastSnapshot = { id: editingId ? "rec:" + editingId : "preview", program: rec.programTitle || "برنامج بدون اسم", date: rec.date, blob: await paperToPng(paper.report), saved: Date.now() };
         paperImage.hidden = false;
         paperDrive.hidden = false;
-        try {
-            await evidencePut(item);
-            linkEvidence(item, "report", program);
-            paperSaved.textContent = `حُفظت صورة التقرير في «شواهدي» ضمن: ${program}.`;
-            renderLinkEditor(paperLink, item.id);
-        } catch {
-            paperSaved.textContent = "تعذّر الحفظ في هذا المتصفح، لكن يمكنكِ تنزيل الصورة.";
-        }
+        paperSaved.textContent = editingId ? "هذه معاينة لعمل محفوظ. إن غيّرتِ شيئًا فاضغطي «حفظ التنفيذ في سجل أعمالي» لتحديثه."
+            : "هذه معاينة فقط. ارجعي واضغطي «حفظ التنفيذ في سجل أعمالي» ليُحفظ العمل وصورة تقريره.";
     } catch {
         paperSaved.textContent = "هذا المتصفح لا يدعم تحويل التقرير إلى صورة. استخدمي «طباعة / حفظ PDF».";
     }
@@ -1113,9 +1381,10 @@ async function saveToDrive(item) {
 // زر مباشر في نموذج التقرير: يحفظ الصورة في «شواهدي»، ينزّلها، ويفتح مجلد البرنامج في Drive.
 const driveStatus = document.getElementById("drive-status");
 forms.report.querySelector('[data-action="drive"]').addEventListener("click", async () => {
-    const fields = readFields(forms.report);
-    const program = (fields.programTitle || "").trim() || "برنامج بدون اسم";
-    const date = fields.date || today();
+    if (!cardIsReady()) return;
+    const rec = formRecord();
+    const program = rec.programTitle || "برنامج بدون اسم";
+    const date = rec.date;
     // يُفتح المجلد فورًا مع الضغطة حتى لا يمنعه المتصفح.
     const folderTab = window.open(driveFolderUrl(program), "_blank");
     driveStatus.textContent = "جارٍ تجهيز صورة التقرير…";
@@ -1123,15 +1392,11 @@ forms.report.querySelector('[data-action="drive"]').addEventListener("click", as
     try {
         const blob = await paperToPng(paper.report);
         const item = { id: program + "|" + date, program, date, blob, saved: Date.now() };
-        let linked = null;
-        // في وضع السجل الموحد لا يُنشأ شاهد ثانٍ لنفس التقرير: يكفي التنزيل.
-        if (!editingId) { try { await evidencePut(item); linked = linkEvidence(item, "report", program); } catch { /* يكفي التنزيل */ } }
         downloadBlob(blob, evidenceFileName(item));
         driveStatus.textContent = (folderTab
             ? "نزلت الصورة، وفُتح مجلد البرنامج في Drive في تبويب جديد: اسحبي الصورة إليه."
             : "نزلت الصورة. افتحي مجلد البرنامج في Drive واسحبيها إليه.") +
-            (linked ? (linked.ids.length ? " وصُنِّف الشاهد تحت: " + linked.ids.map(indicatorLabel).join("، ") + " (غيّريه من «شواهدي»)."
-                : " ولم يُطابَق مؤشر تلقائيًا؛ اختاري مؤشره من «شواهدي».") : "");
+            (editingId ? "" : " ولحفظ العمل نفسه اضغطي «حفظ التنفيذ في سجل أعمالي».");
     } catch {
         driveStatus.textContent = "تعذّر تحويل التقرير إلى صورة في هذا المتصفح. استخدمي «معاينة وطباعة / حفظ PDF».";
     } finally {
@@ -1237,12 +1502,22 @@ function resetForm(name) {
     delete pendingPrograms[name];
     form.elements.date.value = today();
     if (name === "report") {
-        renderReportLists(reportDefaults());
-        photos = [];
-        photoStatus.textContent = "";
-        paper.report.replaceChildren();
-        renderPhotos();
+        // «مسح» يفرّغ بطاقة هذا البرنامج ومسودته فقط؛ مسودات البرامج الأخرى والسجلات المحفوظة تبقى.
+        draftTimers.report.cancel();
+        const key = currentKey;
+        if (!editingId && !pendingLegacyId) dropCardDraft(key);
         exitRecordMode();
+        photos = [];
+        photosLoading = false;
+        photoStatus.textContent = "";
+        driveStatus.textContent = "";
+        recBanner.hidden = true;
+        linkMap.hidden = true;
+        paper.report.replaceChildren();
+        selectProgram(key);
+        fillCard({});
+        updateHelpers("report");
+        return;
     }
     if (name === "referral") {
         renderChoices(procedureGroup, procedures);
@@ -1276,15 +1551,16 @@ const linkMapStatus = document.getElementById("link-map-status");
 let pendingMap = null;
 let loadedAt = 0;  // وقت آخر تعديل للسجل حين فُتح هنا
 let remotePhotos = [];
+let cardReady = false;  // تكتمل بعد تحميل قائمة البرامج
 
 function showBanner(text, withNew) {
     recBanner.replaceChildren(make("span", text));
     if (withNew) {
         const home = make("a", "عرضه في سجل أعمالي");
         home.href = "./index.html#unified";
-        const fresh = make("button", "تقرير جديد");
+        const fresh = make("button", "بطاقة جديدة لهذا البرنامج");
         fresh.type = "button";
-        fresh.addEventListener("click", () => { if (window.confirm("بدء تقرير جديد؟ السجل المحفوظ يبقى كما هو.")) resetForm("report"); });
+        fresh.addEventListener("click", () => { if (window.confirm("بدء بطاقة جديدة؟ العمل المحفوظ يبقى كما هو.")) resetForm("report"); });
         recBanner.append(" ", home, " ", fresh);
     }
     recBanner.hidden = false;
@@ -1300,55 +1576,57 @@ function exitRecordMode() {
     const url = new URL(location.href);
     url.searchParams.delete("record");
     url.searchParams.delete("legacy");
+    url.searchParams.delete("program");
+    url.searchParams.delete("week");
     history.replaceState(null, "", url.pathname + url.search + url.hash);
 }
 const blobFromDataUrl = url => fetch(url).then(response => response.blob());
 
-// يقرأ النموذج كما هو الآن (نفس ما يُطبع في التقرير).
+// يقرأ البطاقة كما هي الآن (نفس ما يُطبع في التقرير). التاريخ أول تنفيذ، والعدد مجموع الفصول، فتبقى الحسابات القديمة صحيحة.
 function formRecord() {
     const fields = readFields(forms.report);
-    const objectives = [...objectiveState(reportGroups.objectives), ...objectiveState(reportGroups.official)]
-        .filter(line => line.checked && line.value.trim()).map(line => line.value.trim());
+    const classes = doneClasses().map(row => ({ name: row.name, date: row.date, count: Number(row.count) || row.count }));
+    const picked = Object.fromEntries(CARD_LISTS.map(({ key }) => [key, [...(chosen[key] || [])]]));
+    const dates = classes.map(row => row.date).filter(Boolean).sort();
+    const old = editingId ? R.get(editingId) : null;
+    const photoFor = {};
+    remotePhotos.forEach(hash => { if (old?.photoFor?.[hash]) photoFor[hash] = old.photoFor[hash]; });
+    photos.forEach(photo => { if (photo.hash && photo.for && photo.for !== ALL_CLASSES) photoFor[photo.hash] = photo.for; });
     return {
-        program: pendingPrograms.report || fields.program || "", programTitle: (fields.programTitle || "").trim(), domain: fields.domain || "", target: fields.target || "",
-        classroom: fields.classroom || "", date: fields.date || today(), time: fields.time || "", place: fields.place || "",
-        beneficiaries: fields.beneficiaries || "", methods: withOther(checkedValues(reportGroups.methods), fields.otherMethod || ""),
-        objectives, outcomes: checkedValues(reportGroups.outcomes), outcomeNote: fields.outcomeNote || "",
-        recommendations: checkedValues(reportGroups.recommendations), recommendationNote: fields.recommendationNote || "",
-        executed: forms.report.elements.executed.value !== "0", review: fields.review || "", evidenceUrl: (fields.evidenceUrl || "").trim(),
+        program: currentKey === "other" ? "" : currentKey, programTitle: programTitleOf(currentKey), ...picked,
+        domain: picked.domains.join("، "), target: picked.targets.join("، "),
+        classes, classroom: classes.map(row => row.name).filter(name => name !== NO_CLASS).join("، "), date: dates[0] || fields.date || today(),
+        beneficiaries: classes.length ? String(classes.reduce((sum, row) => sum + (Number(row.count) || 0), 0)) : "",
+        time: fields.time || "", place: fields.place || "", outcomeNote: fields.outcomeNote || "", recommendationNote: fields.recommendationNote || "",
+        executed: classes.length > 0, review: fields.review || "", evidenceLinks: evidenceLinks.map(item => ({ ...item })), evidenceUrl: evidenceLinks[0]?.url || "", photoFor,
     };
 }
 
-// تحميل سجل محفوظ في النموذج للتعديل.
+// تحميل سجل محفوظ في البطاقة للتعديل.
 async function loadRecord(rec) {
     editingId = rec.id;
     loadedAt = rec.updated || 0;
-    pendingPrograms.report = rec.program || "";
-    const known = new Set(methods);
-    const extra = (rec.methods || []).filter(m => !known.has(m));
-    setFields(forms.report, { programTitle: rec.programTitle || "", domain: rec.domain || "", target: rec.target || "", classroom: rec.classroom || "",
-        date: rec.date || today(), time: rec.time || "", place: rec.place || "", beneficiaries: String(rec.beneficiaries ?? ""),
-        outcomeNote: rec.outcomeNote || "", recommendationNote: rec.recommendationNote || "", review: rec.review || "", evidenceUrl: rec.evidenceUrl || "",
-        otherMethod: extra.join("، ") });
-    forms.report.elements.executed.value = rec.executed === false ? "0" : "1";
-    renderReportLists({
-        methods: (rec.methods || []).filter(m => known.has(m)).concat(extra.length ? [other] : []),
-        objectives: (rec.objectives || []).map(value => ({ value, checked: true })), official: [], missing: false,
-        outcomes: [...new Set([...(rec.outcomes || []), ...outcomeBank])], recommendations: [...new Set([...(rec.recommendations || []), ...recommendationBank])],
-    }, { outcomes: rec.outcomes || [], recommendations: rec.recommendations || [] });
-    showBanner("تعدّلين تنفيذًا محفوظًا في سجل أعمالي (" + R.stageOf(rec) + "، المراجعة رقم " + (rec.rev || 1) + "). الحفظ يحدّث السجل نفسه ولا ينشئ منجزًا جديدًا.", true);
     photos = [];
     remotePhotos = [];
-    renderPhotos();
+    photosLoading = (rec.photos || []).length > 0;
+    selectProgram(rec.program || "other", rec.programTitle);
+    fillCard(rec);
+    showBanner("تعدّلين تنفيذًا محفوظًا في سجل أعمالي (" + R.stageOf(rec) + "، المراجعة رقم " + (rec.rev || 1) + "). الحفظ يحدّث السجل نفسه ولا ينشئ منجزًا جديدًا.", true);
+    photoStatus.textContent = "";
+    const found = [];
     for (const hash of rec.photos || []) {
         try {
             const item = await R.getPhoto(hash);
             // صورة محفوظة في جهاز آخر: يبقى مرجعها في السجل ولا يُحذف عند الحفظ من هذا الجهاز.
             if (!item) { remotePhotos.push(hash); photoStatus.textContent = "بعض صور هذا التنفيذ غير محفوظة في هذا الجهاز (الصور لا تنتقل بين الأجهزة)."; continue; }
-            photos.push({ url: await blobToDataUrl(item.blob), hash });
-        } catch { photoStatus.textContent = "تعذّر فتح بعض الصور في هذا المتصفح."; }
+            found.push({ url: await blobToDataUrl(item.blob), hash, for: rec.photoFor?.[hash] || ALL_CLASSES });
+        } catch { remotePhotos.push(hash); photoStatus.textContent = "تعذّر فتح بعض الصور في هذا المتصفح، ومرجعها باقٍ في السجل."; }
     }
+    if (editingId !== rec.id) return;
+    photos = [...found, ...photos];
+    photosLoading = false;
     renderPhotos();
+    renderCardSummary();
     updateHelpers("report");
 }
 
@@ -1367,7 +1645,7 @@ function renderLinkMap(rec, links) {
     const head = make("dl");
     head.className = "map-head";
     [["البرنامج", program ? program.name : (rec.programTitle || "بدون برنامج من القائمة")], ["التاريخ والأسبوع", dateParts(rec.date).slice(0, 2).join(" · ") + (week ? " · الأسبوع " + week + " من الخطة الأسبوعية" : " · خارج أسابيع الفصل")],
-        ["حالة العمل", rec.executed ? "نُفّذ" : "أُعدّ ولم يُنفّذ"], ["المرحلة بعد الحفظ", R.stageOf({ ...rec, snapshot: true }) + (rec.executed ? " (صورة التقرير تُحفظ شاهدًا)" : "")]]
+        ["حالة العمل", rec.executed ? "نُفّذ" : "أُعدّ ولم يُنفّذ"], ["المرحلة بعد الحفظ", R.stageOf({ ...rec, photos: [...remotePhotos, ...photos] }) + (rec.executed && !photos.length && !remotePhotos.length && !rec.evidenceUrl ? " (أضيفي صورة أو رابطًا ليصبح موثقًا)" : "")]]
         .forEach(([k, v]) => head.append(make("dt", k), make("dd", v)));
     body.push(head);
     const dupes = R.findDuplicates(rec.program, rec.programTitle, rec.date, editingId);
@@ -1449,11 +1727,8 @@ function readLinkMap() {
 }
 function openLinkMap() {
     if (!R) { driveStatus.textContent = "تعذّر تحميل سجل أعمالي في هذا المتصفح."; return; }
+    if (!cardIsReady()) return;
     const rec = formRecord();
-    if (!rec.programTitle && !rec.program) { driveStatus.textContent = "اكتبي اسم البرنامج أو اختاريه أولًا."; forms.report.elements.programTitle.focus(); return; }
-    if (pendingLegacyId && !forms.report.elements.date.value) { driveStatus.textContent = "اكتبي تاريخ التنفيذ كما في السجل السابق قبل الحفظ."; forms.report.elements.date.focus(); return; }
-    if (rec.executed && !(Number(rec.beneficiaries) > 0)) { driveStatus.textContent = "اكتبي عدد المستفيدات الفعلي للتنفيذ، أو اختاري «أُعدّ ولم يُنفّذ بعد»."; forms.report.elements.beneficiaries.focus(); return; }
-    if (rec.executed && rec.date > today()) { driveStatus.textContent = "تاريخ التنفيذ في المستقبل. صحّحي التاريخ، أو اختاري «أُعدّ ولم يُنفّذ بعد»."; forms.report.elements.date.focus(); return; }
     if (rec.review === "معتمد" && !(editingId && R.get(editingId)?.review === "معتمد") &&
         !window.confirm("اخترتِ «اعتمدته المديرة فعلًا». لا تختاريه إلا إذا اعتمدته المديرة بالفعل. متابعة؟")) return;
     driveStatus.textContent = "";
@@ -1478,14 +1753,15 @@ async function confirmLinkMap() {
     button.disabled = true;
     linkMapStatus.textContent = "جارٍ الحفظ…";
     try {
-        const rec = formRecord();
         const id = editingId || R.newId();
+        const key = currentKey;
         // الصور: تُحفظ مرة واحدة ببصمتها في هذا المتصفح فقط.
         const hashes = editingId ? [...remotePhotos] : [];
         for (const photo of photos.filter(p => p.url)) {
             if (!photo.hash) photo.hash = await R.putPhoto(await blobFromDataUrl(photo.url));
             if (!hashes.includes(photo.hash)) hashes.push(photo.hash);
         }
+        const rec = formRecord();  // بعد حفظ الصور حتى يُسجَّل لكل صورة فصلها
         // صورة التقرير: شاهد واحد لكل سجل بمعرّفه rec:… فالتعديل يستبدلها ولا يكررها.
         let snapshot = false;
         buildReport();
@@ -1495,11 +1771,6 @@ async function confirmLinkMap() {
             snapshot = true;
         } catch { /* يبقى السجل ونصه ولو تعذّرت صورة التقرير */ }
         finally { paper.report.replaceChildren(); }
-        // إن عاينتِ التقرير نفسه قبل الحفظ في هذه الجلسة فقد حُفظت له صورة باسم «البرنامج|التاريخ»؛ صورة السجل تحلّ محلها حتى لا يتكرر الشاهد.
-        const draftId = (rec.programTitle || "برنامج بدون اسم") + "|" + rec.date;
-        if (snapshot && !editingId && lastSnapshot?.id === draftId) {
-            try { await evidenceDelete(draftId); unlinkEvidence(draftId); lastSnapshot = null; } catch { /* يبقى الشاهد القديم كما هو */ }
-        }
         const old = editingId ? R.get(editingId) : null;
         const saved = R.save({ ...(old || {}), ...rec, id, photos: hashes, snapshot: snapshot || !!old?.snapshot, links: readLinkMap(), legacyId: old?.legacyId || pendingLegacyId || "" });
         pendingLegacyId = "";
@@ -1508,7 +1779,9 @@ async function confirmLinkMap() {
         const url = new URL(location.href);
         url.searchParams.set("record", saved.id);
         history.replaceState(null, "", url.pathname + url.search + "#report");
-        try { localStorage.removeItem(draftKeys.report); } catch { /* */ }
+        url.searchParams.delete("program");
+        draftTimers.report.cancel();
+        dropCardDraft(key);
         linkMap.hidden = true;
         showBanner((saved.rev > 1 ? "حُدّث السجل نفسه (المراجعة رقم " + saved.rev + ")" : "حُفظ التنفيذ في سجل أعمالي") + ": " + R.stageOf(saved) +
             (snapshot ? "، وصورة التقرير في «شواهدي»" : "، وتعذّرت صورة التقرير في هذا المتصفح") + ".", true);
@@ -1526,6 +1799,7 @@ for (const [name, form] of Object.entries(forms)) {
     form.addEventListener("submit", event => event.preventDefault());
     form.addEventListener("input", event => {
         if (event.target === photoInput || event.target === form.elements.program) return;
+        if (name === "report") linkMap.hidden = true;
         updateHelpers(name);
         draftTimers[name]?.schedule();
         if (name === "poster") previewTimer.schedule();
@@ -1537,6 +1811,7 @@ for (const [name, form] of Object.entries(forms)) {
         if (name === "poster") previewTimer.schedule();
     });
     form.querySelector('[data-action="print"]').addEventListener("click", () => {
+        if (name === "report" && !cardIsReady()) return;
         if (name !== "poster") { openPreview(); return; }
         preparePrint();
         printRequested = true;
@@ -1551,31 +1826,42 @@ for (const [name, form] of Object.entries(forms)) {
     });
 }
 
-renderReportLists(reportDefaults());
 renderChoices(procedureGroup, procedures);
-// فتح تقرير محفوظ في سجل أعمالي (forms.html?record=…): يُحمَّل السجل نفسه للتعديل بدل المسودة.
-const legacyParam = new URLSearchParams(location.search).get("legacy");
-const legacyRecord = !editingId && legacyParam && R ? R.list().find(r => r.legacyId === legacyParam) : null;
-if (editingId && window.TawjeehRecords?.get(editingId)) loadRecord(window.TawjeehRecords.get(editingId));
-else if (legacyRecord) loadRecord(legacyRecord);  // حُوِّل من قبل: يُفتح تقريره نفسه، لا نسخة ثانية
-else if (!editingId && legacyParam && openLegacy(legacyParam)) { /* عُبّئ من السجل السابق */ }
-else { editingId = null; restoreDraft("report"); }
+// ما يُفتح أولًا: عمل محفوظ (?record=)، أو عمل من السجل السابق (?legacy=)، أو برنامج الأسبوع (?program=&week=)، أو آخر مسودة.
+function startCard() {
+    const params = new URLSearchParams(location.search);
+    const legacyId = params.get("legacy"), program = params.get("program");
+    const saved = editingId && R ? R.get(editingId) : null;
+    const converted = !saved && legacyId && R ? R.list().find(rec => rec.legacyId === legacyId) : null;
+    editingId = null;
+    cardReady = true;
+    selectProgram("");
+    fillCard({});
+    if (saved && !saved.deleted) loadRecord(saved);
+    else if (converted) loadRecord(converted);  // حُوِّل من قبل: يُفتح تقريره نفسه، لا نسخة ثانية
+    else if (legacyId && openLegacy(legacyId)) { /* عُبّئ من السجل السابق */ }
+    else if (programs.has(program)) openProgramCard(program, Number(params.get("week")) || 0);
+    else {
+        const latest = Object.entries(readCards()).sort((a, b) => b[1].t - a[1].t)[0];
+        if (latest) openCard(latest[0]);
+    }
+    updateHelpers("report");
+}
 function openLegacy(id) {
     let d = null;
     try { d = JSON.parse(sessionStorage.getItem("tawjeeh1448.legacyOpen") || "null"); } catch { d = null; }
     if (!d || d.legacyId !== id || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return false;
     pendingLegacyId = id;
     pendingLegacyIndicators = (Array.isArray(d.indicators) ? d.indicators : []).filter(x => /^S[1-7]$/.test(x));
-    if (d.program) pendingPrograms.report = d.program;
-    setFields(forms.report, { programTitle: d.title || "", date: /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : "", outcomeNote: d.desc || "", evidenceUrl: /^https:\/\//.test(d.evidenceUrl || "") ? d.evidenceUrl : "" });
-    if (d.program && forms.report.elements.program) forms.report.elements.program.value = d.program;
-    forms.report.elements.executed.value = d.executed === false ? "0" : "1";
+    selectProgram(d.program || "other", d.title);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(d.date || "") ? d.date : "";
+    fillCard({ programTitle: d.title || "", date, outcomeNote: d.desc || "", evidenceUrl: /^https:\/\//.test(d.evidenceUrl || "") ? d.evidenceUrl : "",
+        classes: d.executed === false ? [] : [{ name: NO_CLASS, date, count: "" }] });
     showBanner("تحوّلين عملًا من سجلك السابق إلى تقرير في سجل أعمالي" + (d.when ? " (تاريخه في السجل السابق: " + d.when + ")" : "") + ". أكملي التاريخ والمستفيدات ثم احفظي: يظهر بعدها مرة واحدة مكان العمل القديم، وتبقى بياناته القديمة محفوظة كما هي.", false);
     return true;
 }
 restoreDraft("poster");
 Object.keys(forms).forEach(updateHelpers);
-officialDetails.querySelector("summary").addEventListener("click", () => draftTimers.report.schedule());
 
 window.addEventListener("pagehide", () => {
     Object.values(draftTimers).forEach(timer => timer.flush());
@@ -1583,7 +1869,7 @@ window.addEventListener("pagehide", () => {
 });
 
 activateTab(location.hash.slice(1));
-loadPrograms();
+loadPrograms().then(startCard);
 if (document.fonts) {
     document.fonts.load('700 40px "IBM Plex Sans Arabic"', "التوجيه الطلابي")
         .then(() => { if (activeTab === "poster") drawPoster(); })

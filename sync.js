@@ -93,7 +93,8 @@
         ((program && r.program === program) || (!program && String(r.programTitle || "").trim() === String(title || "").trim())));
 
     // المرحلة: «معتمد» و«قيد المراجعة» لا تُضبطان إلا بيد الموجهة، ولا يُفترض اعتماد المديرة أبدًا.
-    const hasEvidence = r => !!(r.snapshot || (r.photos || []).length || r.evidenceUrl);
+    // في بطاقة البرنامج (لها classes) صورة التقرير وحدها لا تجعله موثقًا: يلزم صورة تنفيذ أو رابط.
+    const hasEvidence = r => !!((r.snapshot && !Array.isArray(r.classes)) || (r.photos || []).length || r.evidenceUrl);
     function stageOf(r) {
         if (!r.executed) return "معد";
         if (r.review === "معتمد") return "معتمد";

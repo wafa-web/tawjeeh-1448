@@ -30,87 +30,76 @@
         </aside>
         <p class="callout warning" id="library-error" role="status" hidden>تعذّر تحميل قائمة البرامج. يمكنكِ متابعة تعبئة الحقول يدويًا.</p>
         <div class="tabs forms-tabs" role="tablist" aria-label="نماذجي">
-            <button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="true">تقرير تنفيذ برنامج</button>
+            <button type="button" role="tab" id="tab-report" aria-controls="report" aria-selected="true">بطاقة البرنامج</button>
             <button type="button" role="tab" id="tab-referral" aria-controls="referral" aria-selected="false" tabindex="-1">إحالة طالبة</button>
             <button type="button" role="tab" id="tab-poster" aria-controls="poster" aria-selected="false" tabindex="-1">تصميم إعلان للبرنامج</button>
             <button type="button" role="tab" id="tab-evidence" aria-controls="evidence" aria-selected="false" tabindex="-1">شواهدي</button>
         </div>
 
         <section class="section" id="report" role="tabpanel" aria-labelledby="tab-report">
-            <h2>تقرير تنفيذ برنامج إرشادي</h2>
+            <h2>بطاقة البرنامج وتقرير تنفيذه</h2>
             <div class="callout rec-banner" id="rec-banner" role="status" hidden></div>
+            <div class="card-bar"><span id="card-sum" aria-live="polite">ابدئي باختيار البرنامج</span><span class="card-stage" id="card-stage" hidden></span></div>
             <form class="section-body form-grid" autocomplete="off">
-                <fieldset>
-                    <legend>بيانات التقرير</legend>
-                    <label class="field">المدرسة <input class="prefilled" name="school" value="الابتدائية العاشرة بالرس"></label>
-                    <label class="field">الصفة <input class="prefilled" name="role" value="الموجهة الطلابية"></label>
-                    <label class="field">العام الدراسي <input class="prefilled" name="year" value="1448هـ"></label>
-                    <label class="field">اختاري برنامجًا <select name="program" disabled><option value="">اختاري من قائمة البرامج</option></select></label>
-                    <label class="field">اسم البرنامج <input name="programTitle"></label>
-                    <label class="field">المجال <input name="domain"></label>
-                    <label class="field">الفئة المستهدفة <input name="target"></label>
-                    <label class="field">الفصل أو الصف (اختياري) <input name="classroom" placeholder="مثل: رابع 1، أو جميع الفصول"></label>
-                </fieldset>
-                <fieldset>
-                    <legend>التنفيذ</legend>
-                    <div class="choice-grid" role="radiogroup" aria-label="حالة العمل">
-                        <label class="choice"><input type="radio" name="executed" value="1" checked> نُفّذ فعلًا</label>
-                        <label class="choice"><input type="radio" name="executed" value="0"> أُعدّ ولم يُنفّذ بعد</label>
-                    </div>
-                    <label class="field">التاريخ <input type="date" name="date" aria-describedby="report-date"></label>
-                    <p class="caption date-description" id="report-date" aria-live="polite"></p>
-                    <label class="field">المكان (اختياري) <input name="place"></label>
-                    <label class="field">الوقت (اختياري) <input type="time" name="time"></label>
-                    <label class="field">عدد المستفيدات <input type="number" min="0" step="1" name="beneficiaries"></label>
-                    <h3>أساليب التنفيذ</h3>
-                    <div class="choice-grid" id="methods"></div>
-                    <label class="field" hidden>أسلوب آخر <input name="otherMethod"></label>
-                </fieldset>
                 <fieldset class="wide">
-                    <legend>الأهداف</legend>
-                    <p class="callout warning" id="missing-objectives" hidden>لا توجد أهداف في المصادر، اكتبيها يدويًا</p>
-                    <div id="objectives"></div>
-                    <details id="official-objectives" hidden>
-                        <summary>عرض الأهداف الرسمية من الدليل</summary>
-                        <div id="official-lines"></div>
+                    <legend>البرنامج</legend>
+                    <label class="field">اسم البرنامج <select name="program" disabled><option value="">اختاري من قائمة البرامج</option></select></label>
+                    <label class="field" id="title-box" hidden>الاسم كما يظهر في التقرير <input name="programTitle"></label>
+                </fieldset>
+                <div class="wide form-grid" id="card-body" hidden>
+                    <div class="wide form-grid" id="card-lists"></div>
+                    <fieldset class="wide">
+                        <legend>الفصول التي نفّذتِه فيها</legend>
+                        <p class="caption">أشّري الفصل بعد التنفيذ فقط، ثم اكتبي التاريخ وعدد المستفيدات. إن لم تؤشّري شيئًا يبقى البرنامج «معد، لم يُنفّذ».</p>
+                        <div id="class-rows"></div>
+                        <details class="card-more">
+                            <summary>تعديل قائمة الفصول والمجموعات</summary>
+                            <label class="field">اسم واحد في كل سطر <textarea id="class-names" rows="8"></textarea></label>
+                            <button type="button" id="class-names-save">حفظ القائمة</button>
+                            <p class="caption" id="class-names-status" role="status"></p>
+                        </details>
+                    </fieldset>
+                    <fieldset class="wide">
+                        <legend>الشواهد</legend>
+                        <p class="callout warning" id="photo-reminder">تأكدي ألا يظهر في الصور وجه أي طالبة</p>
+                        <label class="field">الشاهد الذي سأضيفه يخص <select id="evidence-for"></select></label>
+                        <label class="field">إضافة صور (حتى ٨ صور) <input id="photo-input" type="file" accept="image/*" multiple aria-describedby="photo-reminder photo-status"></label>
+                        <p id="photo-status" class="caption" role="status"></p>
+                        <div id="photo-list" class="form-photos"></div>
+                        <div class="own-option">
+                            <input type="url" id="evidence-link" aria-label="رابط الشاهد" placeholder="أو الصقي رابط الشاهد في Drive" dir="auto">
+                            <button type="button" id="evidence-link-add">إضافة رابط</button>
+                        </div>
+                        <p class="field-error" id="evidence-link-error" role="status"></p>
+                        <ul class="evidence-links" id="evidence-links"></ul>
+                    </fieldset>
+                    <details class="wide card-more">
+                        <summary>تفاصيل إضافية (اختياري): المكان والوقت والملاحظات والمراجعة</summary>
+                        <label class="field">المكان <input name="place"></label>
+                        <label class="field">الوقت <input type="time" name="time"></label>
+                        <label class="field">ملاحظات عن النتائج <textarea name="outcomeNote" rows="3"></textarea></label>
+                        <label class="field">ملاحظات عن التوصيات <textarea name="recommendationNote" rows="3"></textarea></label>
+                        <label class="field">حالة المراجعة
+                            <select name="review">
+                                <option value="">لم يُرسل للمراجعة</option>
+                                <option value="قيد المراجعة">أرسلتُه للمديرة: قيد المراجعة</option>
+                                <option value="معتمد">اعتمدته المديرة فعلًا</option>
+                            </select>
+                        </label>
+                        <label class="field">تاريخ الإعداد (إن لم يُنفّذ بعد) <input type="date" name="date" aria-describedby="report-date"></label>
+                        <p class="caption date-description" id="report-date" aria-live="polite"></p>
+                        <label class="field">المدرسة <input class="prefilled" name="school" value="الابتدائية العاشرة بالرس"></label>
+                        <label class="field">الصفة <input class="prefilled" name="role" value="الموجهة الطلابية"></label>
+                        <label class="field">العام الدراسي <input class="prefilled" name="year" value="1448هـ"></label>
                     </details>
-                    <button type="button" id="add-objective">إضافة هدف</button>
-                </fieldset>
-                <fieldset>
-                    <legend>النتائج</legend>
-                    <div id="outcomes"></div>
-                    <label class="field">ملاحظات عن النتائج <textarea name="outcomeNote" rows="3"></textarea></label>
-                </fieldset>
-                <fieldset>
-                    <legend>التوصيات</legend>
-                    <div id="recommendations"></div>
-                    <label class="field">ملاحظات عن التوصيات <textarea name="recommendationNote" rows="3"></textarea></label>
-                </fieldset>
-                <fieldset class="wide">
-                    <legend>صور التنفيذ (اختياري، حتى ٤ صور)</legend>
-                    <p class="callout warning" id="photo-reminder">ثبّتي في الصور ألا يظهر وجه أي طالبة</p>
-                    <label class="field">اختيار الصور <input id="photo-input" type="file" accept="image/*" multiple aria-describedby="photo-reminder photo-status"></label>
-                    <p id="photo-status" class="caption" role="status"></p>
-                    <div id="photo-list" class="form-photos"></div>
-                </fieldset>
-                <fieldset class="wide">
-                    <legend>المراجعة (اختياري)</legend>
-                    <label class="field">حالة المراجعة
-                        <select name="review">
-                            <option value="">لم يُرسل للمراجعة</option>
-                            <option value="قيد المراجعة">أرسلتُه للمديرة: قيد المراجعة</option>
-                            <option value="معتمد">اعتمدته المديرة فعلًا</option>
-                        </select>
-                    </label>
-                    <label class="field">رابط الشاهد في Drive (اختياري) <input type="url" name="evidenceUrl" placeholder="https://drive.google.com/…"></label>
-                </fieldset>
-                <div class="form-actions wide">
-                    <button type="button" class="primary" data-action="record">حفظ التنفيذ في سجل أعمالي</button>
-                    <button type="button" data-action="print">معاينة وطباعة / حفظ PDF</button>
-                    <button type="button" class="drive" data-action="drive">حفظ كصورة إلى درايف</button>
-                    <button type="button" data-action="clear">مسح</button>
+                    <div class="form-actions wide">
+                        <button type="button" class="primary" data-action="record">حفظ التنفيذ في سجل أعمالي</button>
+                        <button type="button" data-action="print">معاينة التقرير وطباعته</button>
+                        <button type="button" class="drive" data-action="drive">حفظ كصورة إلى درايف</button>
+                        <button type="button" data-action="clear">مسح</button>
+                    </div>
                 </div>
-                <p class="caption wide" id="drive-status" role="status"></p>
+                <p class="field-error wide" id="drive-status" role="status"></p>
             </form>
             <section class="link-map" id="link-map" aria-labelledby="link-map-title" hidden>
                 <h3 id="link-map-title">خريطة الربط قبل الحفظ</h3>
@@ -220,7 +209,7 @@
         <section class="section" id="evidence" role="tabpanel" aria-labelledby="tab-evidence" hidden>
             <h2>شواهدي: صور تقارير البرامج</h2>
             <div class="section-body">
-                <p class="caption">كل مرة تضغطين «معاينة وطباعة / حفظ PDF» في تقرير البرنامج تُحفظ صورة التقرير هنا تلقائيًا، مصنّفة حسب البرنامج. الصور محفوظة في هذا المتصفح على هذا الجهاز فقط؛ نزّليها وارفعيها إلى مجلد الشواهد في Drive.</p>
+                <p class="caption">عند «حفظ التنفيذ في سجل أعمالي» تُحفظ صورة التقرير هنا مرة واحدة، مصنّفة حسب البرنامج، ويحدّثها أي تعديل بعده. الصور محفوظة في هذا المتصفح على هذا الجهاز فقط؛ نزّليها وارفعيها إلى مجلد الشواهد في Drive.</p>
                 <p class="caption" id="evidence-status" role="status"></p>
                 <div id="evidence-list"></div>
             </div>
