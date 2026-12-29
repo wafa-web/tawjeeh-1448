@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#e1c3be">
+    <meta name="color-scheme" content="light">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>تقارير التوجيه الطلابي 1448هـ</title>
+    <link rel="icon" type="image/png" href="./icon-192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@500;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;700&amp;display=swap">
+    <link rel="stylesheet" href="./review.css">
+    <script src="./reports.js" defer></script>
+    <script src="./review.js" defer></script>
+</head>
+<body>
+    <header class="top">
+        <p>الابتدائية العاشرة بالرس · الموجهة الطلابية: وفاء الطاسان</p>
+        <h1 id="page-title">تقارير التوجيه الطلابي 1448هـ</h1>
+    </header>
+    <main id="main">
+        <p id="status" class="status" role="status">جارٍ الفتح…</p>
+
+        <form id="pin-view" class="panel narrow" hidden>
+            <h2 id="pin-title">رمز الدخول</h2>
+            <p id="pin-help"></p>
+            <label for="pin">الرمز</label>
+            <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+            <div id="pin-again-box" hidden>
+                <label for="pin-again">أعيدي كتابة الرمز</label>
+                <input id="pin-again" type="password" inputmode="numeric" autocomplete="off" maxlength="12">
+            </div>
+            <p class="error" id="pin-error" role="alert"></p>
+            <button type="submit" class="main-action" id="pin-go">دخول</button>
+        </form>
+
+        <div id="list-view" hidden></div>
+
+        <article id="report-view" hidden>
+            <div class="bar">
+                <button type="button" id="back">→ رجوع إلى القائمة</button>
+                <button type="button" id="save-pdf">تنزيل PDF</button>
+            </div>
+            <h2 id="report-title" tabindex="-1"></h2>
+            <p id="report-state" class="note"></p>
+            <div id="pages"></div>
+            <section class="panel" id="approve-box" aria-labelledby="approve-title" hidden>
+                <h2 id="approve-title">التوقيع والاعتماد</h2>
+                <p id="pad-help" class="note">وقّعي بإصبعك أو بالفأرة داخل المربع.</p>
+                <canvas id="pad" role="img" aria-label="مكان رسم توقيع المديرة" aria-describedby="pad-help"></canvas>
+                <div class="bar"><button type="button" id="pad-clear">مسح التوقيع</button></div>
+                <div class="stamp-row">
+                    <img id="stamp-preview" alt="الختم المحفوظ في هذا الجهاز" hidden>
+                    <div>
+                        <label class="check" id="stamp-use-box" hidden><input type="checkbox" id="stamp-use"> وضع الختم على هذا التقرير</label>
+                        <label for="stamp-file" id="stamp-label">صورة الختم (تُحفظ في هذا الجهاز فقط)</label>
+                        <input type="file" id="stamp-file" accept="image/*">
+                        <button type="button" id="stamp-forget" hidden>حذف الختم من هذا الجهاز</button>
+                    </div>
+                </div>
+                <label for="note">ملاحظة للموجهة، وتلزم عند الإعادة للتعديل</label>
+                <textarea id="note" rows="3" maxlength="600"></textarea>
+                <p class="error" id="approve-error" role="alert"></p>
+                <div class="bar">
+                    <button type="button" class="main-action" id="approve">اعتماد التقرير</button>
+                    <button type="button" id="give-back">إعادة للتعديل</button>
+                </div>
+            </section>
+        </article>
+    </main>
+    <footer class="foot">لا تظهر هنا أسماء الطالبات ولا الحالات الفردية ولا المسودات. الرابط خاص بك، فلا تشاركيه.</footer>
+</body>
+</html>
