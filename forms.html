@@ -26,7 +26,7 @@
     </header>
     <main>
         <aside class="callout">
-            كل ما تكتبينه يبقى على جهازك فقط ولا يُرسل ولا يُحفظ في أي مكان. المسودة (للتقرير والإعلان فقط) تُحفظ في متصفحك، وزر «مسح» يحذفها. بيانات الطالبات في نموذج الإحالة لا تُحفظ أبدًا.
+            المسودة (للتقرير والإعلان فقط) تُحفظ في متصفحك، وزر «مسح» يحذفها. بيانات الطالبات في نموذج الإحالة لا تُحفظ أبدًا. التقرير الذي تحفظينه في «سجل أعمالي» يُحفظ في جهازك، ويُزامَن نصه فقط مع جدول Google في حسابك إن كانت المزامنة مربوطة. الصور لا تُرسل إلى أي مكان. لا تكتبي أسماء الطالبات في التقرير.
         </aside>
         <p class="callout warning" id="library-error" role="status" hidden>تعذّر تحميل قائمة البرامج. يمكنكِ متابعة تعبئة الحقول يدويًا.</p>
         <div class="tabs forms-tabs" role="tablist" aria-label="نماذجي">
@@ -38,6 +38,7 @@
 
         <section class="section" id="report" role="tabpanel" aria-labelledby="tab-report">
             <h2>تقرير تنفيذ برنامج إرشادي</h2>
+            <div class="callout rec-banner" id="rec-banner" role="status" hidden></div>
             <form class="section-body form-grid" autocomplete="off">
                 <fieldset>
                     <legend>بيانات التقرير</legend>
@@ -48,9 +49,14 @@
                     <label class="field">اسم البرنامج <input name="programTitle"></label>
                     <label class="field">المجال <input name="domain"></label>
                     <label class="field">الفئة المستهدفة <input name="target"></label>
+                    <label class="field">الفصل أو الصف (اختياري) <input name="classroom" placeholder="مثل: رابع 1، أو جميع الفصول"></label>
                 </fieldset>
                 <fieldset>
                     <legend>التنفيذ</legend>
+                    <div class="choice-grid" role="radiogroup" aria-label="حالة العمل">
+                        <label class="choice"><input type="radio" name="executed" value="1" checked> نُفّذ فعلًا</label>
+                        <label class="choice"><input type="radio" name="executed" value="0"> أُعدّ ولم يُنفّذ بعد</label>
+                    </div>
                     <label class="field">التاريخ <input type="date" name="date" aria-describedby="report-date"></label>
                     <p class="caption date-description" id="report-date" aria-live="polite"></p>
                     <label class="field">المكان (اختياري) <input name="place"></label>
@@ -87,13 +93,35 @@
                     <p id="photo-status" class="caption" role="status"></p>
                     <div id="photo-list" class="form-photos"></div>
                 </fieldset>
+                <fieldset class="wide">
+                    <legend>المراجعة (اختياري)</legend>
+                    <label class="field">حالة المراجعة
+                        <select name="review">
+                            <option value="">لم يُرسل للمراجعة</option>
+                            <option value="قيد المراجعة">أرسلتُه للمديرة: قيد المراجعة</option>
+                            <option value="معتمد">اعتمدته المديرة فعلًا</option>
+                        </select>
+                    </label>
+                    <label class="field">رابط الشاهد في Drive (اختياري) <input type="url" name="evidenceUrl" placeholder="https://drive.google.com/…"></label>
+                </fieldset>
                 <div class="form-actions wide">
-                    <button type="button" class="primary" data-action="print">معاينة وطباعة / حفظ PDF</button>
+                    <button type="button" class="primary" data-action="record">حفظ التنفيذ في سجل أعمالي</button>
+                    <button type="button" data-action="print">معاينة وطباعة / حفظ PDF</button>
                     <button type="button" class="drive" data-action="drive">حفظ كصورة إلى درايف</button>
                     <button type="button" data-action="clear">مسح</button>
                 </div>
                 <p class="caption wide" id="drive-status" role="status"></p>
             </form>
+            <section class="link-map" id="link-map" aria-labelledby="link-map-title" hidden>
+                <h3 id="link-map-title">خريطة الربط قبل الحفظ</h3>
+                <p class="caption">راجعي ما سيرتبط به هذا التنفيذ وصحّحيه. الربط شاهد داعم فقط: البند في استمارة المديرة لا يُحتسب «نُفذ» إلا إذا أشّرتِ أن هذا التنفيذ استوفى متطلبه. الرصد في نور يبقى في نور نفسه.</p>
+                <div id="link-map-body"></div>
+                <div class="form-actions">
+                    <button type="button" class="primary" id="link-map-save">تأكيد الحفظ في سجل أعمالي</button>
+                    <button type="button" id="link-map-back">→ رجوع للتعديل</button>
+                </div>
+                <p class="caption" id="link-map-status" role="status"></p>
+            </section>
         </section>
 
         <section class="section" id="referral" role="tabpanel" aria-labelledby="tab-referral" hidden>

@@ -5,20 +5,21 @@
 (() => {
     const KEY = "tawjeeh1448.board.v1";
     const BLANK = { checks: {}, custom: {}, ev: {}, noor: { stu: "", vis: "", cas: "", pos: "", open: "" } };
-    let S = structuredClone(BLANK);
-    try {
-        const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (saved && typeof saved === "object") S = { ...S, ...saved, noor: { ...S.noor, ...(saved.noor || {}) } };
-    } catch (e) { /* بيانات تالفة: نبدأ من جديد */ }
-    let saveTimer;
+    let S;
+    function load() {
+        S = structuredClone(BLANK);
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+            if (saved && typeof saved === "object") S = { ...S, ...saved, noor: { ...S.noor, ...(saved.noor || {}) } };
+        } catch (e) { /* بيانات تالفة: نبدأ من جديد */ }
+    }
+    load();
+    // يُحفظ فورًا، حتى لا تصل مزامنة من جهاز آخر بين التأشير والحفظ.
     function save() {
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-            try {
-                localStorage.setItem(KEY, JSON.stringify(S));
-                status("محفوظ في هذا الجهاز فقط");
-            } catch (e) { status("تعذر الحفظ في هذا المتصفح"); }
-        }, 400);
+        try {
+            localStorage.setItem(KEY, JSON.stringify(S));
+            status("محفوظ في هذا الجهاز");
+        } catch (e) { status("تعذر الحفظ في هذا المتصفح"); }
     }
     function status(text) { document.querySelectorAll(".board-save").forEach(el => { el.textContent = text; }); }
 
@@ -211,8 +212,9 @@
     // ===== قسم: حاسبة مؤشرات نور =====
     const noorSection = document.getElementById("noor-calc");
     const FIELDS = [["stu", "عدد الطالبات"], ["vis", "زيارات أولياء الأمور"], ["cas", "دراسات الحالة"], ["pos", "رصد السلوك الإيجابي"], ["open", "حالات قيد المعالجة"]];
-    noorSection.className = "noor-grid";
-    noorSection.innerHTML = `<div class="panel noor-meters"></div>
+    // القسم أُزيل من الواجهة؛ تبقى أرقام نور المحفوظة في S.noor كما هي وتُزامَن مع اللوحة.
+    if (noorSection) noorSection.className = "noor-grid";
+    if (noorSection) noorSection.innerHTML = `<div class="panel noor-meters"></div>
             <div class="panel"><div class="noor-inputs">${FIELDS.map(([k, label]) => `
                 <div><label for="noor-${k}">${label}</label><input type="number" inputmode="numeric" min="0" id="noor-${k}" data-noor="${k}"></div>`).join("")}</div>
             <span class="board-save caption" role="status"></span></div>`;
@@ -222,6 +224,7 @@
         ["رصد السلوك الإيجابي", "pos", 50, "تقارير > تقارير المتابعة > كشف المتابعة > الإيجابي (المستهدف من الفصل الثاني)"],
     ];
     function renderNoor() {
+        if (!noorSection) return;
         const n = Number(S.noor.stu) || 0;
         let html = TARGETS.map(([title, k, target, path]) => {
             const v = Number(S.noor[k]) || 0;
@@ -240,7 +243,7 @@
             <small>المستهدف صفر · ${open ? "حدّثي هذه الحالات أو أغلقيها بناءً على نتيجة" : "لا حالات معلقة"}</small></div>`;
         noorSection.querySelector(".noor-meters").innerHTML = html;
     }
-    noorSection.querySelectorAll("[data-noor]").forEach(input => {
+    if (noorSection) noorSection.querySelectorAll("[data-noor]").forEach(input => {
         input.value = S.noor[input.dataset.noor] ?? "";
         input.addEventListener("input", () => { S.noor[input.dataset.noor] = input.value; renderNoor(); save(); });
     });
@@ -343,7 +346,10 @@
         });
     }
     window.addEventListener("donelog", () => { renderDone(); renderTasks(); });
-    window.addEventListener("storage", event => { if (event.key === LINKS_KEY) renderLinked(); });
+    // وصلت بيانات من جهاز آخر أو تبويب آخر: تُقرأ من جديد حتى لا يمسحها الحفظ التالي من هذه الصفحة.
+    const refresh = () => { load(); renderTasks(); renderNoor(); renderEv(); renderLinked(); };
+    window.addEventListener("tawjeeh-synced", refresh);
+    window.addEventListener("storage", event => { if (!event.key || event.key === KEY) refresh(); else if (event.key === LINKS_KEY) renderLinked(); });
     window.addEventListener("pageshow", renderLinked);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) renderLinked(); });
 
@@ -410,5 +416,5 @@
     renderEv();
     renderLinked();
     renderDone();
-    status("محفوظ في هذا الجهاز فقط");
+    status("محفوظ في هذا الجهاز");
 })();
