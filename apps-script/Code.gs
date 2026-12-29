@@ -199,7 +199,7 @@ function forOwner_(x) {
 function forPrincipal_(x) {
   const m = x.m;
   return { id: x.id, state: m.state, fp: m.fp, note: m.note || '', sentAt: m.sentAt, approvedAt: m.approvedAt || 0, again: !!m.approvedFile && m.state !== 'approved',
-    title: m.title, program: m.program, date: m.date, week: m.week, photos: m.photos, target: m.target, itemsMet: m.itemsMet, groups: m.groups };
+    title: m.title, program: m.program, date: m.date, week: m.week, photos: m.photos, target: m.target, indicators: m.indicators || [] };
 }
 function forExternal_(x) {
   const s = x.m.shown || x.m;
