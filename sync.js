@@ -95,7 +95,10 @@
     // المرحلة: «معتمد» و«قيد المراجعة» لا تُضبطان إلا بيد الموجهة، ولا يُفترض اعتماد المديرة أبدًا.
     // في بطاقة البرنامج (لها classes) صورة التقرير وحدها لا تجعله موثقًا: يلزم صورة تنفيذ أو رابط.
     const hasEvidence = r => !!((r.snapshot && !Array.isArray(r.classes)) || (r.photos || []).length || r.evidenceUrl);
+    // «قيد المراجعة» و«معتمد» لتقرير أُرسل من المنصة تأتيان من المديرة نفسها (reports.js)، ما لم يُعدّل بعد الإرسال.
     function stageOf(r) {
+        const sent = window.TawjeehReports?.stage(r);
+        if (sent === "معتمد" || (sent && hasEvidence(r))) return sent;
         if (!r.executed) return "معد";
         if (r.review === "معتمد") return "معتمد";
         if (r.review === "قيد المراجعة") return "قيد المراجعة";
@@ -356,7 +359,7 @@
         { id: "p-eval", label: "تقييم الأداء الوظيفي", tabs: [["principal", "استمارة تقييم المديرة"], ["details", "عناصر السلم العشرة"], ["priorities", "أولويات المستوى 5"]] },
         { id: "p-external", label: "التقويم الخارجي", parts: ["external"] },
         { id: "p-library", label: "المكتبة الإرشادية", lead: true, tabs: [["myforms", "الاستبانات والنماذج"], ["kit", "الحقائب والملفات"], ["appendix", "الروابط والملحق"]] },
-        { id: "p-settings", label: "الإعدادات", tabs: [["sync", "المزامنة بين أجهزتي"], ["import", "نقل بيانات اللوحة القديمة"]] },
+        { id: "p-settings", label: "الإعدادات", tabs: [["sync", "المزامنة بين أجهزتي"], ["share", "صفحات العرض"], ["import", "نقل بيانات اللوحة القديمة"]] },
     ];
     // روابط قديمة تُوجَّه إلى مكانها الجديد
     const ALIAS = { donelog: "unified", worklog: "unified", noor: "p-home" };

@@ -295,7 +295,8 @@ function unified() {
             date: r.date, when: dText(r.date), week: L.week || RR.weekOf(r.date), evidenced: RR.hasEvidence(r),
             weeks: [...new Set((Array.isArray(r.classes) && r.classes.length ? r.classes.map(c => RR.weekOf(c.date)) : [RR.weekOf(r.date)]).filter(Boolean))], program: r.program || "", stage: RR.stageOf(r), indicators: L.indicators || [], elements: L.elements || [],
             groups: L.groups || [], itemsMet: L.itemsMet || [], evidence: [r.snapshot && "صورة التقرير في «شواهدي»", (r.photos || []).length && (r.photos.length + " صورة في هذا الجهاز"), r.evidenceUrl && "رابط Drive"].filter(Boolean).join("، ") || "لا شاهد بعد",
-            open: "./forms.html?record=" + encodeURIComponent(r.id) + "#report", ext: r.evidenceUrl || "", missing, rev: r.rev || 1 };
+            open: "./forms.html?record=" + encodeURIComponent(r.id) + "#report", ext: r.evidenceUrl || "", missing, rev: r.rev || 1,
+            sent: window.TawjeehReports?.info(r.id) || null, notes: [window.TawjeehReports?.describe(r)].filter(Boolean) };
     });
     const doneEntries = typeof DONE !== "undefined" ? DONE.entries : [];
     const mergedRep = new Set(doneEntries.map(e => DONE_REP[e.id]).filter(Boolean));
@@ -327,10 +328,11 @@ function unified() {
     out.forEach(u => { if (u.src !== "rec") u.open = "#uni-card-" + u.src + "-" + u.id; });
     return out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
 }
-const stageBadge = s => `<span class="badge ${STAGE_KIND[s]}">${esc(STAGE_LABEL[s] || s)}</span>`;
+const stageText = u => u.stage === "معتمد" && u.sent ? "معتمد من المديرة" : STAGE_LABEL[u.stage] || u.stage;
+const stageBadge = u => `<span class="badge ${STAGE_KIND[u.stage]}">${esc(stageText(u))}</span>`;
 const indName = id => { const i = (window.TawjeehRecords?.INDICATORS || []).find(x => x.id === id); return i ? id + " " + i.short : id; };
 function uniCard(u) {
-    const tags = [stageBadge(u.stage), `<span class="badge goal">${esc(SRC_LABEL[u.src])}</span>`];
+    const tags = [stageBadge(u), `<span class="badge goal">${esc(SRC_LABEL[u.src])}</span>`];
     if (u.program) tags.push(`<span class="badge">${esc(progName(u.program))}</span>`);
     if (u.week) tags.push(`<span class="badge">الأسبوع ${u.week}</span>`);
     const links = [...u.indicators.map(id => `<span class="badge have">${esc(indName(id))}</span>`), ...u.elements.map(n => `<span class="badge goal">العنصر ${n}</span>`),
@@ -340,6 +342,7 @@ function uniCard(u) {
     else ctl.push(`<button type="button" class="act soft" data-uopen="${key}">فتحه تقريرًا وتعديله</button>`);
     if (u.src === "rep") ctl.push(`<button type="button" class="act soft st" data-ust="${esc(u.id)}" aria-label="تغيير الحالة، الحالية: ${u.stage === "معد" ? "أُعدّ" : "نُفّذ"}">${u.stage === "معد" ? "أُعدّ ← نُفّذ" : "نُفّذ ← أُعدّ"}</button>`);
     if (u.repId) ctl.push(`<label class="choice"><input type="checkbox" data-uev="${esc(u.repId)}" ${u.mark ? "checked" : ""}>الشاهد محفوظ</label>`);
+    if (u.sent?.approvedAt) ctl.push(`<button type="button" class="act soft" data-ureport="${esc(u.id)}">${u.sent.state === "approved" ? "فتح التقرير المعتمد" : "فتح النسخة المعتمدة السابقة"}</button>`);
     ctl.push(`<button type="button" class="act soft" data-ucopy="${key}">نسخ التقرير</button>`);
     return `<article class="rc ${u.stage === "معد" ? "" : "d"}" id="uni-card-${esc(u.src + "-" + u.id)}" data-uni="${key}"><small>${esc(u.when || "بلا تاريخ")}</small><h3>${esc(u.title)}</h3>
         <div class="badges">${tags.join("")}</div>${u.desc ? `<p>${esc(u.desc)}</p>` : ""}
@@ -360,7 +363,7 @@ function uniText(u) {
     if (u.src === "rec") {
         const r = RR.get(u.id) || {};
         const line = (label, v) => (Array.isArray(v) ? v.length : v) ? [label + ": " + (Array.isArray(v) ? v.join("، ") : v)] : [];
-        return ["تقرير تنفيذ: " + u.title, ...line("التاريخ", u.when), "المنفذة: الموجهة الطلابية", "الحالة: " + (STAGE_LABEL[u.stage] || u.stage), ...line("الفئة المستهدفة", r.target), ...line("الفصل", r.classroom),
+        return ["تقرير تنفيذ: " + u.title, ...line("التاريخ", u.when), "المنفذة: الموجهة الطلابية", "الحالة: " + stageText(u), ...line("الفئة المستهدفة", r.target), ...line("الفصل", r.classroom),
             ...line("المستفيدات", r.beneficiaries), ...line("الأساليب", r.methods), ...line("الأهداف", r.objectives), ...line("النتائج", r.outcomes), ...line("ملاحظة النتائج", r.outcomeNote),
             ...line("التوصيات", r.recommendations), ...line("المؤشرات", u.indicators.map(indName)), "الشواهد: " + u.evidence + (u.ext ? " — " + u.ext : "")].join("\n");
     }
@@ -403,7 +406,7 @@ function renderHome() {
     const count = s => UNI.filter(u => u.stage === s).length;
     const tile = ([l, v, d, warn]) => `<div class="tile${warn && v ? " warning" : ""}"><strong>${esc(String(v))}</strong><b>${esc(l)}</b><small>${esc(d)}</small></div>`;
     tiles.innerHTML = [["أعمالي كلها", UNI.length, "كل عمل مرة واحدة"], ["موثق", count("موثق"), "له شاهد، قبل المراجعة"], ["منفذ غير موثق", count("منفذ"), "يحتاج شاهدًا", 1], ["معد", count("معد"), "لم يُنفّذ بعد"],
-        ["قيد المراجعة", count("قيد المراجعة"), "باختيارك في التقرير"], ["معتمد", count("معتمد"), "لا يُضبط إلا بيدك"]].map(tile).join("");
+        ["قيد المراجعة", count("قيد المراجعة"), "تقارير عند المديرة"], ["معتمد", count("معتمد"), "باعتماد المديرة"]].map(tile).join("");
     const recs = UNI.filter(u => u.src === "rec");
     const allItems = RR.GROUPS.reduce((n, g) => n + g.items.length, 0);
     const met = new Set(recs.flatMap(u => u.itemsMet));
@@ -446,7 +449,7 @@ function renderTerm() {
 }
 // ===== روابط السجل الموحد داخل الأقسام الأخرى (استمارة المديرة، العناصر، المؤشرات، مهام الأسبوع) =====
 function uniBlock(list, title) {
-    return `<strong>${esc(title)} (${list.length})</strong><ul class="checklist linked-list">${list.map(u => `<li><span class="linked-mark" aria-hidden="true">✓</span><span>${esc(u.title)} ${stageBadge(u.stage)}
+    return `<strong>${esc(title)} (${list.length})</strong><ul class="checklist linked-list">${list.map(u => `<li><span class="linked-mark" aria-hidden="true">✓</span><span>${esc(u.title)} ${stageBadge(u)}
         <small>${esc(u.when)}${u.missing.length ? " · ينقص: " + esc(u.missing.join("، ")) : ""}</small> <a href="${esc(u.open)}">${u.src === "rec" ? "فتح التقرير" : "عرضه في سجل أعمالي"}</a></span></li>`).join("")}</ul>`;
 }
 function setBlock(host, cls, html) {
@@ -547,6 +550,11 @@ function startUnified() {
             if (!R) return;
             W.rep[R[0]] = { ...W.rep[R[0]], st: rSt(R) ? 0 : 1 }; saveW(); rep(); renderUnified();
             $("uni-card-rep-" + R[0])?.querySelector("[data-ust]")?.focus();
+            return;
+        }
+        if (t.dataset.ureport) {
+            t.disabled = true;
+            try { await window.TawjeehReports.openFile(t.dataset.ureport, true); } catch (x) { t.textContent = x.message; } finally { t.disabled = false; }
             return;
         }
         const u = findUni(t.dataset.ucopy || t.dataset.uopen || "");

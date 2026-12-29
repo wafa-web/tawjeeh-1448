@@ -116,7 +116,7 @@
                 : u.src === "done" && u.week === w && u.type !== "إذاعة"));
         const pct = u => u.src === "rec" && !u.evidenced ? Math.min(PCT[u.stage] || 0, 50) : PCT[u.stage] || 0;
         const best = works.sort((a, b) => pct(b) - pct(a) || (a.src === "rec" ? 0 : 1) - (b.src === "rec" ? 0 : 1))[0];
-        return best ? { pct: pct(best), text: STATE[best.stage], work: best } : { pct: 0, text: "لم يُنفّذ بعد", work: null };
+        return best ? { pct: pct(best), text: best.stage === "معتمد" && best.sent ? "معتمد من المديرة" : STATE[best.stage], work: best } : { pct: 0, text: "لم يُنفّذ بعد", work: null };
     }
     function weekPct(w) {
         const list = cardPrograms(w);

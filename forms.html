@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&amp;family=Readex+Pro:wght@500;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap">
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./forms.css">
+    <script src="./reports.js" defer></script>
     <script src="./sync.js" defer></script>
     <script src="./forms.js" defer></script>
 </head>
@@ -26,7 +27,7 @@
     </header>
     <main>
         <aside class="callout">
-            المسودة (للتقرير والإعلان فقط) تُحفظ في متصفحك، وزر «مسح» يحذفها. بيانات الطالبات في نموذج الإحالة لا تُحفظ أبدًا. التقرير الذي تحفظينه في «سجل أعمالي» يُحفظ في جهازك، ويُزامَن نصه فقط مع جدول Google في حسابك إن كانت المزامنة مربوطة. الصور لا تُرسل إلى أي مكان. لا تكتبي أسماء الطالبات في التقرير.
+            المسودة (للتقرير والإعلان فقط) تُحفظ في متصفحك، وزر «مسح» يحذفها. بيانات الطالبات في نموذج الإحالة لا تُحفظ أبدًا. التقرير الذي تحفظينه في «سجل أعمالي» يُحفظ في جهازك، ويُزامَن نصه فقط مع جدول Google في حسابك إن كانت المزامنة مربوطة. الصور تبقى في جهازك، ولا تخرج منه إلا داخل التقرير الذي تضغطين «إرسال للمديرة» عليه، فيُحفظ PDF في Drive في حسابك. لا تكتبي أسماء الطالبات في التقرير.
         </aside>
         <p class="callout warning" id="library-error" role="status" hidden>تعذّر تحميل قائمة البرامج. يمكنكِ متابعة تعبئة الحقول يدويًا.</p>
         <div class="tabs forms-tabs" role="tablist" aria-label="نماذجي">
@@ -79,7 +80,7 @@
                         <label class="field">الوقت <input type="time" name="time"></label>
                         <label class="field">ملاحظات عن النتائج <textarea name="outcomeNote" rows="3"></textarea></label>
                         <label class="field">ملاحظات عن التوصيات <textarea name="recommendationNote" rows="3"></textarea></label>
-                        <label class="field">حالة المراجعة
+                        <label class="field" id="review-box" hidden>حالة المراجعة (من تقرير سابق)
                             <select name="review">
                                 <option value="">لم يُرسل للمراجعة</option>
                                 <option value="قيد المراجعة">أرسلتُه للمديرة: قيد المراجعة</option>
@@ -110,6 +111,31 @@
                     <button type="button" id="link-map-back">→ رجوع للتعديل</button>
                 </div>
                 <p class="caption" id="link-map-status" role="status"></p>
+            </section>
+            <section class="link-map send-box" id="send-box" aria-labelledby="send-title" hidden>
+                <h3 id="send-title">توقيعي وإرسال التقرير للمديرة</h3>
+                <p id="send-state" class="callout" role="status"></p>
+                <div id="send-form">
+                    <p class="caption" id="sign-help">وقّعي بإصبعك أو بالفأرة داخل المربع. يظهر توقيعك في التقرير، ويصل ملف PDF بصوره إلى صفحة المديرة.</p>
+                    <canvas id="sign-pad" class="sign-pad" role="img" aria-label="مكان رسم توقيع الموجهة" aria-describedby="sign-help"></canvas>
+                    <div class="form-actions"><button type="button" id="sign-clear">مسح التوقيع</button></div>
+                    <label class="choice"><input type="checkbox" id="sign-keep"> حفظ توقيعي في هذا الجهاز للتقارير القادمة</label>
+                    <label class="choice"><input type="checkbox" id="send-external"> إظهاره لفريق التقييم الخارجي بعد اعتماد المديرة</label>
+                    <div class="form-actions"><button type="button" class="primary" id="send-go">إرسال للمديرة</button></div>
+                </div>
+                <div class="form-actions" id="send-more">
+                    <button type="button" id="send-open">فتح النسخة المرسلة</button>
+                    <button type="button" id="send-approved">فتح التقرير المعتمد</button>
+                    <button type="button" id="send-message">نسخ رسالة للمديرة</button>
+                    <button type="button" id="send-share"></button>
+                    <button type="button" id="send-hide">إخفاؤه من صفحات العرض</button>
+                </div>
+                <details class="card-more" id="send-paper">
+                    <summary>وقّعته المديرة وختمته على الورق؟</summary>
+                    <label class="field">النسخة الموقّعة: ملف PDF أو صور صفحاتها <input type="file" id="paper-file" accept="application/pdf,image/*" multiple></label>
+                    <button type="button" id="paper-send">رفع النسخة الموقّعة واعتمادها</button>
+                </details>
+                <p class="send-status" id="send-status" role="status"></p>
             </section>
         </section>
 

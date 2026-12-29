@@ -557,6 +557,7 @@ function fillCard(rec = {}, { draft = false } = {}) {
     };
     setFields(forms.report, { programTitle: ownTitle ? title : "", date: rec.date || today(), time: rec.time || "", place: rec.place || "",
         outcomeNote: rec.outcomeNote || "", recommendationNote: rec.recommendationNote || "", review: rec.review || "" });
+    document.getElementById("review-box").hidden = !rec.review;  // الاعتماد الجديد يأتي من صفحة المديرة
     evidenceLinks = (rec.evidenceLinks || (rec.evidenceUrl ? [{ url: rec.evidenceUrl, for: ALL_CLASSES }] : []))
         .filter(item => /^https?:\/\//.test(item?.url || "")).map(item => ({ url: item.url, for: item.for || ALL_CLASSES }));
     evidenceFor.value = ALL_CLASSES;
@@ -726,7 +727,7 @@ function printSignatures(referral = false) {
 }
 
 // التقرير الرسمي: ما اختارته الموجهة فقط، والقوائم الفارغة لا تظهر. مكان الختم والتوقيع يبقى فارغًا لما بعد الطباعة.
-function buildReport() {
+function buildReport(signature = "") {
     const fields = readFields(forms.report);
     const rec = formRecord();
     const day = value => dateParts(value).slice(0, 2).join(" ");
@@ -770,11 +771,13 @@ function buildReport() {
     if (rec.evidenceLinks.length) paper.report.append(printList("روابط الشواهد", rec.evidenceLinks.map(item => item.url + (item.for !== ALL_CLASSES ? " · " + item.for : ""))));
     const signs = make("footer");
     signs.className = "print-signatures with-stamp";
-    const person = (role, name) => {
+    const person = (role, name, mine) => {
         const cell = make("div");
         cell.className = "sign";
         const line = make("div");
         line.className = "sign-line";
+        if (!mine) line.dataset.box = "sign";  // مكان توقيع المديرة في صفحتها
+        else if (signature) { const img = make("img"); img.src = signature; img.alt = "توقيع الموجهة الطلابية"; line.append(img); }
         cell.append(make("strong", role), make("p", name), line, make("p", "التوقيع"));
         return cell;
     };
@@ -782,8 +785,15 @@ function buildReport() {
     stamp.className = "sign";
     const circle = make("div", "مكان الختم");
     circle.className = "sign-stamp";
+    circle.dataset.box = "stamp";
     stamp.append(make("strong", "ختم المدرسة"), circle);
-    signs.append(person("الموجهة الطلابية", "وفاء الطاسان"), stamp, person("مديرة المدرسة", "ندى برك الخضير"));
+    signs.append(person("الموجهة الطلابية", "وفاء الطاسان", true), stamp, person("مديرة المدرسة", "ندى برك الخضير"));
+    if (signature) {  // سطر الاعتماد: يبقى فارغًا حتى تعتمد المديرة
+        const approval = make("div");
+        approval.className = "print-approval";
+        approval.dataset.box = "approval";
+        signs.append(approval);
+    }
     paper.report.append(signs);
 }
 
@@ -1271,18 +1281,38 @@ function collectCss() {
 }
 // يرسم ورقة التقرير صورةً PNG بعرض A4 تقريبًا، بخطوط المتصفح نفسه حتى تبقى الحروف العربية متصلة.
 async function paperToPng(source) {
+    const { canvas } = await paperCanvas(source);
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("blob")), "image/png"));
+}
+// يعيد مع الصورة أماكن ما لا يصح قطعه بين صفحتين، وأماكن توقيع المديرة والختم وسطر الاعتماد.
+async function paperCanvas(source) {
     const width = 794;
     const holder = make("div");
     holder.className = "snapshot-root";
-    holder.style.cssText = "position:fixed;top:0;left:-20000px;width:" + width + "px";
+    holder.style.cssText = "position:fixed;top:0;left:-20000px;width:" + width + "px;zoom:" + 1 / (window.devicePixelRatio || 1);  // القياس بمقياس الصورة نفسها، لا بمقياس الشاشة
     const clone = source.cloneNode(true);
     holder.append(clone);
     document.body.append(holder);
-    const height = Math.ceil(holder.getBoundingClientRect().height) + 24;
+    await Promise.all([...clone.querySelectorAll("img")].map(img => img.decode().catch(() => {})));
+    const origin = holder.getBoundingClientRect();
+    const zoom = origin.width / width;
+    const height = Math.ceil(origin.height / zoom) + 24;
+    const box = el => { const r = el.getBoundingClientRect(), y = (r.top - origin.top) / zoom; return { top: y, bottom: (r.bottom - origin.top) / zoom, x: (r.left - origin.left) / zoom, y, w: r.width / zoom, h: r.height / zoom }; };
+    const units = [...clone.querySelectorAll("header, tr, li, p, figure, h2, .print-signatures")].map(el => {
+        const unit = box(el);
+        if (el.tagName === "H2") {  // العنوان يبقى مع أول ما تحته
+            const next = el.nextElementSibling;
+            const first = next?.querySelector("li, tr, figure") || next;
+            if (first) unit.bottom = box(first).bottom;
+        }
+        return unit;
+    });
+    const boxes = Object.fromEntries([...clone.querySelectorAll("[data-box]")].map(el => [el.dataset.box, box(el)]));
+    const contentHeight = Math.min(height, (units.length ? Math.max(...units.map(u => u.bottom)) : height) + 12);
     holder.remove();
     holder.removeAttribute("style");
     const xhtml = new XMLSerializer().serializeToString(holder);
-    const scale = 2;
+    const scale = Math.min(2, Math.sqrt(16e6 / (width * height)));  // حد مساحة الرسم في متصفحات الجوال
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">` +
         `<foreignObject x="0" y="0" width="${width}" height="${height}"><div xmlns="http://www.w3.org/1999/xhtml" dir="rtl" style="width:${width}px">` +
         `<style>${collectCss().replace(/<\/style/gi, "")}</style>${xhtml}</div></foreignObject></svg>`;
@@ -1300,7 +1330,7 @@ async function paperToPng(source) {
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("blob")), "image/png"));
+    return { canvas, scale, height: contentHeight, units, boxes };
 }
 const safeName = text => String(text || "").replace(/[\\/:*?"<>|]+/g, "-").trim();
 function evidenceFileName(item) {
@@ -1546,6 +1576,7 @@ let pendingLegacyIndicators = [];
 const R = window.TawjeehRecords;
 const recBanner = document.getElementById("rec-banner");
 const linkMap = document.getElementById("link-map");
+const sendBox = document.getElementById("send-box");
 const linkMapBody = document.getElementById("link-map-body");
 const linkMapStatus = document.getElementById("link-map-status");
 let pendingMap = null;
@@ -1566,6 +1597,7 @@ function showBanner(text, withNew) {
     recBanner.hidden = false;
 }
 function exitRecordMode() {
+    sendBox.hidden = true;
     if (!editingId && !pendingLegacyId) return;
     editingId = null;
     pendingLegacyId = "";
@@ -1628,7 +1660,94 @@ async function loadRecord(rec) {
     renderPhotos();
     renderCardSummary();
     updateHelpers("report");
+    renderSend();
 }
+
+// ===== توقيع الموجهة وإرسال التقرير للمديرة =====
+// يُرسل ما هو محفوظ في سجل أعمالي فقط، وبضغطة منها. الحالة بعدها تأتي من صفحة المديرة (reports.js).
+const TR = window.TawjeehReports, TP = window.TawjeehPaper;
+const sendStatus = document.getElementById("send-status");
+const SIGN_KEY = "tawjeeh1448.sign";  // في هذا الجهاز فقط، ولا يُزامَن
+const signPad = TP.signaturePad(document.getElementById("sign-pad"), () => { sendStatus.textContent = ""; });
+const savedSign = () => { try { return localStorage.getItem(SIGN_KEY) || ""; } catch { return ""; } };
+if (savedSign()) { document.getElementById("sign-keep").checked = true; signPad.load(savedSign()).catch(() => {}); }
+const cardMatches = rec => TR.fingerprint({ ...formRecord(), photos: [...remotePhotos, ...photos.map(photo => photo.hash || "new")] }) === TR.fingerprint(rec);
+function renderSend() {
+    const rec = editingId ? R.get(editingId) : null;
+    sendBox.hidden = !rec;
+    if (!rec) return;
+    const sent = TR.info(rec.id), same = TR.current(rec);
+    document.getElementById("send-state").textContent = TR.describe(rec) || (rec.executed ? "لم يُرسل هذا التقرير بعد." : "البرنامج لم يُنفّذ بعد، ويمكن إرسال تقريره بعد التنفيذ.");
+    document.getElementById("send-form").hidden = !rec.executed || (same && sent.state !== "returned");
+    document.getElementById("send-go").textContent = sent ? "إعادة الإرسال للمديرة" : "إرسال للمديرة";
+    if (sent) document.getElementById("send-external").checked = sent.external;
+    document.getElementById("send-more").hidden = !sent;
+    document.getElementById("send-open").hidden = !sent || sent.state === "approved";
+    document.getElementById("send-approved").hidden = !sent?.approvedAt;
+    document.getElementById("send-approved").textContent = sent?.state === "approved" ? "فتح التقرير المعتمد" : "فتح النسخة المعتمدة السابقة";
+    document.getElementById("send-message").hidden = sent?.state !== "review";
+    document.getElementById("send-share").textContent = sent?.external ? "إخفاؤه عن فريق التقييم" : "إظهاره لفريق التقييم بعد الاعتماد";
+    document.getElementById("send-paper").hidden = !sent || sent.state === "approved" || !same;
+}
+async function sendTask(button, work) {
+    button.disabled = true;
+    sendStatus.textContent = "لحظة…";
+    try { sendStatus.textContent = (await work()) || ""; }
+    catch (error) { sendStatus.textContent = error?.message || "تعذّر تنفيذ الطلب."; }
+    finally { button.disabled = false; renderSend(); }
+}
+async function sendReport() {
+    const rec = R.get(editingId);
+    if (!cardMatches(rec)) return "في البطاقة تعديل لم يُحفظ. اضغطي «حفظ التنفيذ في سجل أعمالي» أولًا ثم أرسلي.";
+    if (remotePhotos.length) return "بعض صور هذا التقرير في جهاز آخر. أرسليه من الجهاز الذي أضفتِ منه الصور.";
+    if (signPad.isEmpty()) return "وقّعي داخل المربع أولًا.";
+    if (!TR.linked()) return "اربطي هذا الجهاز بالمزامنة أولًا من «الإعدادات».";
+    if (!R.hasEvidence(rec) && !window.confirm("هذا التقرير بلا صور ولا رابط شاهد، ويبقى «منفذ غير موثق» حتى تعتمده المديرة. إرساله هكذا؟")) return "";
+    if (rec.photos?.length && !window.confirm("سيُرسل التقرير بصوره إلى صفحة المديرة. تأكدتِ ألا يظهر فيه اسم طالبة ولا وجهها؟")) return "";
+    const signature = signPad.image();
+    try { if (document.getElementById("sign-keep").checked) localStorage.setItem(SIGN_KEY, signature); else localStorage.removeItem(SIGN_KEY); } catch { /* */ }
+    buildReport(signature);
+    let file;
+    try { file = await TP.splitPages(await paperCanvas(paper.report)); }
+    catch { return "تعذّر تجهيز ملف التقرير في هذا المتصفح. جرّبي Chrome."; }
+    finally { paper.report.replaceChildren(); }
+    const links = rec.links || {};
+    await TR.act("send", {
+        id: rec.id, fp: TR.fingerprint(rec), external: document.getElementById("send-external").checked, pdf: TP.toBase64(TP.buildPdf(file.pages, file.boxes)),
+        meta: { title: rec.programTitle, program: rec.program, date: rec.date, week: R.weekOf(rec.date) || 0, photos: (rec.photos || []).length, target: rec.target, indicators: links.indicators, itemsMet: links.itemsMet,
+            groups: R.GROUPS.filter(g => (links.groups || []).includes(g.first)).map(g => ({ first: g.first, name: g.name, total: g.items.length })) },
+    });
+    return "وصل التقرير إلى صفحة المديرة.";
+}
+document.getElementById("sign-clear").addEventListener("click", () => signPad.clear());
+document.getElementById("send-go").addEventListener("click", event => sendTask(event.target, sendReport));
+document.getElementById("send-open").addEventListener("click", event => sendTask(event.target, () => TR.openFile(editingId, false)));
+document.getElementById("send-approved").addEventListener("click", event => sendTask(event.target, () => TR.openFile(editingId, true)));
+document.getElementById("send-message").addEventListener("click", event => sendTask(event.target, async () => {
+    const text = "السلام عليكم أستاذة ندى، وصل تقرير «" + TR.info(editingId).title + "» إلى صفحتك في منصة التوجيه الطلابي، وينتظر توقيعك واعتمادك.";
+    try { await navigator.clipboard.writeText(text); return "نُسخت الرسالة. الصقيها وأرسليها بنفسك."; }
+    catch { window.prompt("انسخي الرسالة:", text); return ""; }
+}));
+document.getElementById("send-share").addEventListener("click", event => sendTask(event.target, async () => {
+    const on = !TR.info(editingId).external;
+    await TR.act("external", { id: editingId, on });
+    return on ? "سيظهر لفريق التقييم بعد اعتماده." : "أُخفي عن فريق التقييم.";
+}));
+document.getElementById("send-hide").addEventListener("click", event => sendTask(event.target, async () => {
+    if (!window.confirm("إخفاء التقرير من صفحة المديرة وصفحة التقييم؟ يبقى في سجلك، وتبقى ملفاته في Drive.")) return "";
+    await TR.act("hide", { id: editingId });
+    await TR.refresh();
+    return "أُخفي التقرير. يمكنك إرساله من جديد.";
+}));
+document.getElementById("paper-send").addEventListener("click", event => sendTask(event.target, async () => {
+    const input = document.getElementById("paper-file"), files = [...input.files];
+    if (!files.length) return "اختاري النسخة الموقّعة أولًا.";
+    if (!window.confirm("تأكيد أن هذه النسخة عليها توقيع المديرة وختمها فعلًا؟ ستصبح حالة التقرير «معتمد».")) return "";
+    await TR.act("paper", { id: editingId, fp: TR.info(editingId).fp, pdf: TP.toBase64(await TP.filesToPdf(files)) });
+    input.value = "";
+    return "حُفظت النسخة الموقّعة، وصار التقرير معتمدًا.";
+}));
+window.addEventListener("tawjeeh-records", () => renderSend());
 
 // ===== خريطة الربط: تُعرض قبل الحفظ النهائي وتُصحَّح =====
 function checkbox(value, checked, text, extraClass) {
@@ -1750,6 +1869,9 @@ async function confirmLinkMap() {
     if (separate && !separate.checked) { linkMapStatus.textContent = "يوجد تنفيذ بنفس البرنامج والتاريخ: افتحيه وعدّليه، أو أشّري أنه تنفيذ مختلف."; return; }
     if (editingId && (R.get(editingId)?.updated || 0) > loadedAt &&
         !window.confirm("عُدّل هذا التقرير من جهاز أو تبويب آخر بعد أن فتحتِه هنا. «موافق» تحفظ نسختك الحالية مكانه، و«إلغاء» توقف الحفظ لتفتحي النسخة الأحدث أولًا.")) { linkMapStatus.textContent = "لم يُحفظ. حدّثي الصفحة لفتح النسخة الأحدث."; return; }
+    const before = editingId ? R.get(editingId) : null;
+    if (before && window.TawjeehReports.info(editingId)?.state === "approved" && window.TawjeehReports.current(before) && !cardMatches(before) &&
+        !window.confirm("هذا التقرير معتمد من المديرة. حفظ التعديل يلغي حالة «معتمد» حتى تعيدي إرساله وتعتمده من جديد، وتبقى النسخة المعتمدة السابقة محفوظة. متابعة؟")) { linkMapStatus.textContent = "لم يُحفظ التعديل، والتقرير ما زال معتمدًا."; return; }
     button.disabled = true;
     linkMapStatus.textContent = "جارٍ الحفظ…";
     try {
@@ -1785,6 +1907,7 @@ async function confirmLinkMap() {
         linkMap.hidden = true;
         showBanner((saved.rev > 1 ? "حُدّث السجل نفسه (المراجعة رقم " + saved.rev + ")" : "حُفظ التنفيذ في سجل أعمالي") + ": " + R.stageOf(saved) +
             (snapshot ? "، وصورة التقرير في «شواهدي»" : "، وتعذّرت صورة التقرير في هذا المتصفح") + ".", true);
+        renderSend();
         recBanner.scrollIntoView({ block: "start" });
     } catch (error) {
         linkMapStatus.textContent = "تعذّر الحفظ في هذا المتصفح (" + (error?.message || error) + "). لم يُحفظ شيء جديد.";

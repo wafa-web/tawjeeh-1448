@@ -271,3 +271,14 @@ body.previewing .print-signatures { border-top: 1px solid; margin-top: 16px; pad
     #report-paper .print-photos img { height: 42mm; }
     #report-paper h2 { break-after: avoid; }
 }
+/* توقيع الموجهة وإرسال التقرير، وسطر الاعتماد في التقرير */
+.sign-line { display: flex; align-items: flex-end; justify-content: center; }
+.sign-line img { max-width: 100%; height: 42px; object-fit: contain; }
+.print-approval { grid-column: 1 / -1; height: 34px; }
+.sign-pad { display: block; width: 100%; max-width: 30rem; aspect-ratio: 3; border: 1px solid var(--control-line); border-radius: 8px; background: #fff; touch-action: none; cursor: crosshair; }
+.send-box [hidden] { display: none !important; }
+.send-box .form-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-block: 0.6rem; }
+.send-box button { min-height: 44px; padding: 0.5rem 1rem; border: 1px solid var(--control-line); border-radius: 0.6rem; background: var(--surface); }
+.send-box button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+.send-status { margin: 0.25rem 0 0; font-weight: 600; }
+.send-status:empty { display: none; }
