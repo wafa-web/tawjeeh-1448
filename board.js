@@ -93,7 +93,8 @@
         const lines = STD(TOPIC[w] || PROG[w]);
         const targets = [...new Set(cardPrograms(w).map(p => DONE.targets?.get(p)).filter(Boolean))].join("؛ ");
         if (FIRST[w]) lines[0] = FIRST[w];
-        lines[3] = "رصد البرنامج في نور" + (targets ? ` (الفئة المستهدفة: ${targets})` : "");
+        // مؤشر التحقق في استمارة المديرة يشترط الرصد في نور على «جميع الطلبة»، فيبقى نص STD وتُذكر فئة الخطة بعده.
+        if (targets) lines[3] += `، وفئة البرنامج في الخطة: ${targets}`;
         return lines;
     }
     const keyOf = (w, g, i) => w + "|" + g + "|" + i;
