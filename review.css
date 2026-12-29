@@ -39,3 +39,6 @@ label { display: block; margin-top: 10px; font-weight: 500; }
 .stamp-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 10px; }
 #stamp-preview { width: 96px; height: 96px; object-fit: contain; background: #fff; border: 1px solid #d9c9b6; border-radius: 8px; }
 .foot { max-width: 860px; margin: 0 auto; padding: 0 16px 24px; color: var(--muted); font-size: 14px; }
+.badge.none { background: #efe6da; color: var(--muted); }
+.view { display: inline-flex; align-items: center; gap: 8px; color: var(--teal); border-color: var(--teal); }
+.view svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

@@ -8,7 +8,14 @@
     const deploy = params.get("d") || "", key = params.get("k") || "";
     const API = "https://script.google.com/macros/s/" + deploy + "/exec";
     const PIN = "tawjeeh1448.review.pin", STAMP = "tawjeeh1448.review.stamp";
-    const INDICATORS = [["S1", "المناخ الآمن"], ["S2", "نشر قواعد السلوك"], ["S3", "برامج السلوك الإيجابي"], ["S4", "مشاركة الأسرة"], ["S5", "القيم والهوية الوطنية"], ["S6", "الممارسات الصحية"], ["S7", "الالتزام بقواعد السلوك"]];
+    const INDICATORS = [
+        ["S1", "توفر المدرسة مناخًا آمنًا للتعلم والنمو نفسيًا واجتماعيًا"],
+        ["S2", "تنشر المدرسة قواعد السلوك والمواظبة"],
+        ["S3", "توفر المدرسة برامج وأنشطة تربوية داعمة للسلوك الإيجابي"],
+        ["S4", "تعزز المدرسة مشاركة الأسرة في تعلم أبنائهم والتحضير لمستقبلهم"],
+        ["S5", "يظهر المتعلمون الاعتزاز بالقيم والهوية الوطنية"],
+        ["S6", "يظهر المتعلمون التزامًا بالممارسات الصحية السليمة"],
+        ["S7", "يلتزم المتعلمون بقواعد السلوك والانضباط المدرسي"]];
     const PROGRAMS = 15;
     let role = "", pin = "", reports = [], open = null, creating = false;
 
@@ -89,25 +96,47 @@
         box.append(...list.map(([value, label]) => { const t = make("div", "", "tile"); t.append(make("strong", String(value)), make("span", label)); return t; }));
         return box;
     }
+    // ----- مؤشرات التقويم الخارجي: «منفذ» إذا دعم المؤشرَ تقرير معتمد واحد على الأقل، وتُذكر تقاريره -----
+    const supporting = (id, state) => reports.filter(r => r.state === state && r.indicators.includes(id));
+    // أيقونة عين تفتح التقرير المعتمد. إن تعددت التقارير فلكل تقرير زر باسمه.
+    function viewButton(r, many) {
+        const b = make("button", "", "view"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        b.type = "button";
+        b.setAttribute("aria-label", "مشاهدة التقرير: " + r.title);
+        svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
+        for (const d of ["M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"]) { const p = document.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); svg.append(p); }
+        b.append(svg, make("span", many ? r.title : "مشاهدة التقرير"));
+        b.addEventListener("click", () => openReport(r, b));
+        return b;
+    }
+    function indicatorRow(name, done, wait, titles) {
+        const from = done.length ? done : wait, li = make("li"), text = make("div", name);
+        if (titles && from.length) text.append(make("small", (from.length === 1 ? "من تقرير: " : "من التقارير: ") + from.map(r => r.title).join("، ")));
+        li.append(text, make("span", done.length ? "✓ منفذ" : wait.length ? "ينتظر اعتمادك" : "لم يُنفذ بعد", "badge" + (done.length ? "" : wait.length ? " wait" : " none")));
+        if (titles) li.append(...done.map(r => viewButton(r, done.length > 1)));
+        return li;
+    }
+    function indicatorsPanel() {
+        const box = panel("مؤشرات التقويم الخارجي", INDICATORS.map(([id, name]) => indicatorRow(name, supporting(id, "approved"), supporting(id, "review"), true)), "");
+        box.querySelector("h2").after(make("p", "يصبح المؤشر «منفذ» عند اعتمادك تقريرًا مرتبطًا به.", "note"));
+        return box;
+    }
+    function reportIndicators(r) {
+        const list = INDICATORS.filter(([id]) => r.indicators.includes(id)), done = r.state === "approved";
+        const box = panel("مؤشرات التقويم الخارجي في هذا التقرير", list.map(([, name]) => indicatorRow(name, done ? [r] : [], [r])), "لم تربط الموجهة هذا التقرير بأي مؤشر.");
+        box.id = "report-indicators";
+        if (list.length) box.querySelector("h2").after(make("p", done ? "حُسبت هذه المؤشرات منفذة باعتمادك." : "إذا اعتمدتِ التقرير صارت هذه المؤشرات «منفذ».", "note"));
+        return box;
+    }
+
     function principalList() {
         const by = s => reports.filter(r => r.state === s);
         const waiting = by("review").sort((a, b) => a.sentAt - b.sentAt), done = by("approved").sort((a, b) => b.approvedAt - a.approvedAt), back = by("returned");
-        const parts = [tiles([[waiting.length, "تنتظر اعتمادك"], [done.length, "معتمدة"], [new Set(reports.map(r => r.program).filter(Boolean)).size + " من " + PROGRAMS, "برامج وصل تقريرها"]]),
+        const parts = [tiles([[waiting.length, "تنتظر اعتمادك"], [done.length, "معتمدة"], [INDICATORS.filter(([id]) => supporting(id, "approved").length).length + " من " + INDICATORS.length, "مؤشرات منفذة"], [new Set(reports.map(r => r.program).filter(Boolean)).size + " من " + PROGRAMS, "برامج وصل تقريرها"]]),
             panel("تنتظر اعتمادك", waiting.map(r => row(r, r.again ? "نسخة معدّلة" : "قيد المراجعة", "wait", "مراجعة التقرير")), "لا توجد تقارير تنتظر اعتمادك."),
             panel("المعتمدة", done.map(r => row(r, "معتمد " + P.day(r.approvedAt), "", "فتح التقرير")), "لم يُعتمد تقرير بعد.")];
         if (back.length) parts.push(panel("أعدتِها للتعديل", back.map(r => row(r, "عند الموجهة", "wait", "فتح التقرير")), ""));
-        // استمارة المتابعة: من التقارير المعتمدة وحدها، والبند يُحسب مرة واحدة.
-        const groups = new Map(), met = new Set(done.flatMap(r => r.itemsMet));
-        done.forEach(r => r.groups.forEach(g => groups.set(g.first, g)));
-        if (groups.size) {
-            const box = panel("استمارة المتابعة: بنود تدعمها التقارير المعتمدة", [...groups.values()].sort((a, b) => a.first - b.first).map(g => {
-                const li = make("li"), n = [...met].filter(id => { const v = Number(id.slice(1)); return v >= g.first && v < g.first + g.total; }).length;
-                li.append(make("div", g.name), make("span", n + " من " + g.total, "badge"));
-                return li;
-            }), "");
-            box.append(make("p", "الموجهة أشّرت أن هذه البنود مستوفاة. التقييم النهائي في استمارتك.", "note"));
-            parts.push(box);
-        }
+        parts.push(indicatorsPanel());
         $("list-view").replaceChildren(...parts);
     }
     function externalList() {
@@ -140,6 +169,8 @@
             } else $("pages").append(make("p", "هذه نسخة موقّعة على الورق. اضغطي «تنزيل PDF» لفتحها.", "panel"));
             $("report-title").textContent = r.title;
             $("report-state").textContent = role !== "principal" ? about(r) : r.state === "approved" ? "معتمد بتاريخ " + P.day(r.approvedAt) : r.state === "returned" ? "أعدتِه للتعديل: " + r.note : "اقرئي التقرير، ثم وقّعي في أسفل الصفحة.";
+            $("report-indicators")?.remove();
+            if (role === "principal") $("approve-box").before(reportIndicators(r));
             $("approve-box").hidden = !(role === "principal" && j.state === "review" && open.doc);
             pad.clear();
             $("note").value = "";
