@@ -126,12 +126,31 @@ const KEY = "tawjeeh1448.worklog.v1";
 const LINKS = "tawjeeh1448.mylinks.v1";
 const TEACHER_URL = FRM.find(F => F[5].includes("script.google.com"))[5];
 let W = { rep: {} };
-try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && typeof v === "object") W = { rep: {}, ...v }; } catch (e) { /* نبدأ من جديد */ }
+const loadW = () => { W = { rep: {} }; try { const v = JSON.parse(localStorage.getItem(KEY) || "null"); if (v && typeof v === "object") W = { rep: {}, ...v }; } catch (e) { /* نبدأ من جديد */ } };
+loadW();
 const saveW = () => { try { localStorage.setItem(KEY, JSON.stringify(W)); } catch (e) { /* التخزين ممتلئ */ } };
 const myLinks = () => { try { return JSON.parse(localStorage.getItem(LINKS) || "{}") || {}; } catch (e) { return {}; } };
 
 // ===== الأقسام =====
 const NEW = [
+    { id: "home-live", label: "ملخص سريع", fold: false, caption: "يتجدد تلقائيًا من «سجل أعمالي» نفسه، فكل عمل يُعدّ مرة واحدة مهما ظهر في البنود والمؤشرات. الشاهد الداعم لا يعني تنفيذ البند ولا اعتماده.",
+      body: `<div class="tiles" id="home-tiles"></div><div class="tiles" id="home-eval"></div><div class="row-add"><a class="act" href="#unified">فتح سجل أعمالي</a><a class="act soft" href="./forms.html#report">إضافة تنفيذ</a></div>` },
+    { id: "programs", label: "البرامج", fold: false, caption: "برامج الخطة الستة عشر بأسابيعها، وعدد أعمال كل برنامج في «سجل أعمالي». أعمال السجل السابق بلا برنامج محدد، فلا تُحسب هنا حتى تُحوَّل إلى تقرير.",
+      body: `<div class="rep-grid" id="prog-list"></div>` },
+    { id: "unified", label: "سجل أعمالي", fold: false, caption: "كل أعمالك في مكان واحد وبعدد واحد: تقارير «نماذجي»، وأعمال سجلك السابق، و«سجل المنجزات»، بلا تكرار. «منفذ · غير موثق» يعني نُفّذ ولا شاهد محفوظ له، و«معد» يعني لم يُنفّذ بعد. الربط بالبنود والمؤشرات شاهد داعم فقط، لا يعني التنفيذ ولا الاعتماد.",
+      body: `<div class="row-add"><a class="act" href="./forms.html#report">إضافة تنفيذ من «بطاقة البرنامج»</a></div>
+        <div class="tiles" id="uni-tiles"></div>
+        <div class="uni-filters" role="search">
+            <label class="field">بحث <input type="search" id="uni-q" placeholder="اسم البرنامج أو العمل أو الفصل"></label>
+            <label class="field">المرحلة <select id="uni-stage"><option value="">الكل</option><option value="معد">معد (لم يُنفّذ)</option><option value="منفذ">منفذ غير موثق</option><option value="موثق">موثق</option><option value="قيد المراجعة">قيد المراجعة</option><option value="معتمد">معتمد</option></select></label>
+            <label class="field">المصدر <select id="uni-src"><option value="">الكل</option><option value="rec">تقارير نماذجي</option><option value="rep">السجل السابق</option><option value="done">سجل المنجزات</option></select></label>
+            <label class="field">البرنامج <select id="uni-prog"><option value="">الكل</option></select></label>
+            <label class="field">المؤشر <select id="uni-ind"><option value="">الكل</option></select></label>
+            <label class="field">الأسبوع <select id="uni-week"><option value="">الكل</option></select></label>
+            <label class="choice"><input type="checkbox" id="uni-missing"> الشواهد الناقصة فقط</label>
+        </div>
+        <p class="caption" id="uni-lead" role="status"></p><div class="rep-grid" id="uni-list"></div>
+        <details class="card" id="uni-term"><summary><span class="card-heading"><b class="tag">ف</b><span><strong>التقرير الفصلي (من سجل أعمالي)</strong><small>يُبنى من التنفيذات نفسها، ولا يضيف ما لم يُسجَّل</small></span></span></summary><div class="card-body" id="uni-term-body"></div></details>` },
     { id: "worklog", label: "سجل أعمالي وتقاريري", fold: false, caption: "كل عمل موثّق مع حالته وشاهده. اضغطي زر الحالة لتغييرها، و«نسخ التقرير» لنسخ تقرير مختصر تلصقينه في نور أو في ملف الشواهد.",
       body: `<div class="tabs" id="rep-flt" role="group" aria-label="تصفية الأعمال"><button type="button" data-f="all" aria-pressed="true">الكل</button><button type="button" data-f="1" aria-pressed="false">نُفّذ</button><button type="button" data-f="0" aria-pressed="false">أُعدّ ولم يُنفّذ بعد</button><button type="button" data-f="noev" aria-pressed="false">شاهده لم يُحفظ</button></div>
         <p class="caption" id="rep-lead"></p><div class="rep-grid" id="rep-list"></div>
@@ -239,4 +258,321 @@ $("imp-go").addEventListener("click", () => {
 });
 
 rep(); frm(); kit();
+
+// ===== السجل الموحد للتنفيذ =====
+// يقرأ ثلاثة مصادر ويعرضها مرة واحدة: السجل الموحد (tawjeeh1448.rec.*)، وسجل أعمالي السابق (REP)، وسجل المنجزات (done-log.json).
+// لا يحذف شيئًا ولا يغيّر المصادر القديمة. يُشغَّل بعد تحميل sync.js (الذي يعرّف TawjeehRecords).
+const OLD_EV_S = ["S1", "S3", "S4", "S5", "S6", "S7", "", "", ""];            // ترتيب OLD_EV ← مؤشرات التقويم المدرسي (6–8 مؤشرات نافس)
+const DONE_REP = { "2026-12-03-001": "r50", "2026-12-03-002": "r51", "2026-12-15-001": "r52" }; // نفس العمل مسجَّل في المصدرين
+const STAGE_LABEL = { "معد": "معد · لم يُنفّذ", "منفذ": "منفذ · غير موثق", "موثق": "موثق", "قيد المراجعة": "قيد المراجعة", "معتمد": "معتمد (بإقرارك)" };
+const STAGE_KIND = { "معد": "", "منفذ": "need", "موثق": "have", "قيد المراجعة": "have", "معتمد": "have" };
+const SRC_LABEL = { rec: "تقرير في نماذجي", rep: "السجل السابق", done: "سجل المنجزات" };
+const dText = v => { const d = new Date(v + "T12:00:00"); return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(d); };
+let UNI = [];
+// تقرأ منها صفحة الأسبوع (board.js) حالة كل برنامج، فالمصدر واحد. convert: فتح عمل من سجل المنجزات في بطاقته بمعرّفه نفسه.
+window.tawjeehWorks = {
+    list: () => UNI,
+    convert(id) {
+        const u = UNI.find(x => x.id === id && x.src === "done");
+        if (!u || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return false;
+        openAsReport(u);
+        return true;
+    },
+};
+const progName = id => (typeof DONE !== "undefined" && DONE.programs.get(id)) || id || "";
+
+function unified() {
+    const RR = window.TawjeehRecords;
+    const recs = RR ? RR.list() : [];
+    const hidden = new Set(recs.map(r => r.legacyId).filter(Boolean));
+    const out = recs.map(r => {
+        const L = r.links || {};
+        const missing = [];
+        if (r.executed !== false && !r.snapshot) missing.push("صورة التقرير");
+        if (r.executed !== false && !(r.photos || []).length && !(Array.isArray(r.classes) && r.evidenceUrl)) missing.push(Array.isArray(r.classes) ? "صورة تنفيذ أو رابط شاهد" : "صور التنفيذ");
+        if ((L.groups || []).length && !(L.itemsMet || []).length) missing.push("تأكيد متطلبات بنود الاستمارة");
+        return { src: "rec", id: r.id, title: r.programTitle || progName(r.program) || "تنفيذ", desc: [r.target, r.classroom && "الفصل: " + r.classroom, r.beneficiaries && "المستفيدات: " + r.beneficiaries, (r.methods || []).join("، ")].filter(Boolean).join(" · "),
+            date: r.date, when: dText(r.date), week: L.week || RR.weekOf(r.date), evidenced: RR.hasEvidence(r),
+            weeks: [...new Set((Array.isArray(r.classes) && r.classes.length ? r.classes.map(c => RR.weekOf(c.date)) : [RR.weekOf(r.date)]).filter(Boolean))], program: r.program || "", stage: RR.stageOf(r), indicators: L.indicators || [], elements: L.elements || [],
+            groups: L.groups || [], itemsMet: L.itemsMet || [], evidence: [r.snapshot && "صورة التقرير في «شواهدي»", (r.photos || []).length && (r.photos.length + " صورة في هذا الجهاز"), r.evidenceUrl && "رابط Drive"].filter(Boolean).join("، ") || "لا شاهد بعد",
+            open: "./forms.html?record=" + encodeURIComponent(r.id) + "#report", ext: r.evidenceUrl || "", missing, rev: r.rev || 1 };
+    });
+    const doneEntries = typeof DONE !== "undefined" ? DONE.entries : [];
+    const mergedRep = new Set(doneEntries.map(e => DONE_REP[e.id]).filter(Boolean));
+    // السجل السابق: الحالة والشاهد من مصدر واحد (الأصل في REP، وتغييرك في tawjeeh1448.worklog.v1 بالمعرّف نفسه)
+    REP.forEach(R => {
+        if (hidden.has(R[0]) || mergedRep.has(R[0])) return;
+        const o = W.rep[R[0]] || {}, st = rSt(R), mark = rEv(R), link = !!R[7];
+        const stage = !st ? "معد" : (mark || link) ? "موثق" : "منفذ";
+        const notes = [];
+        if (o.st !== undefined && Number(o.st) !== Number(R[4])) notes.push("غيّرتِ حالته يدويًا (كانت في السجل: " + (R[4] ? "نُفّذ" : "أُعدّ") + ")");
+        if (!st && (mark || link)) notes.push("له شاهد لكنه «معد»: الشاهد لا يعني التنفيذ");
+        const evidence = [link && "رابط الشاهد في Drive", mark && "أشّرتِ أن الشاهد محفوظ", R[6] && "المذكور: " + R[6]].filter(Boolean).join("، ") || "لا شاهد";
+        out.push({ src: "rep", id: R[0], title: R[2], desc: R[3], date: "", when: R[1], week: null, program: "", stage,
+            indicators: [...new Set(R[5].map(i => OLD_EV_S[i]).filter(Boolean))], nafes: R[5].some(i => i >= 6), elements: [], groups: [], itemsMet: [],
+            evidence, ext: R[7] || "", missing: stage === "منفذ" ? ["الشاهد غير محفوظ"] : [], notes, repId: R[0], mark });
+    });
+    // سجل المنجزات (done-log.json): يبقى «نُفذ» كما في ملفه؛ الأعمال الثلاثة المسجلة أيضًا في السجل السابق تُعرض مرة واحدة
+    doneEntries.forEach(e => {
+        const repId = DONE_REP[e.id], R = repId ? REP.find(x => x[0] === repId) : null;
+        if (hidden.has(e.id) || (repId && hidden.has(repId))) return;
+        const mark = R ? rEv(R) : false;
+        const notes = [];
+        if (R) notes.push("مسجّل أيضًا في السجل السابق بعنوان «" + R[2] + "»، فيُعرض مرة واحدة");
+        if (R && !rSt(R)) notes.push("تعارض: سجل المنجزات يقول «نُفذ» والسجل السابق «أُعدّ»؛ المعروض «نُفذ» من سجل المنجزات");
+        out.push({ src: "done", id: e.id, title: e.title, desc: [e.type, e.source && "من " + e.source, e.note].filter(Boolean).join(" · "),
+            date: e.date, when: dText(e.date), week: e.week || null, type: e.type || "", program: e.program || "", stage: mark ? "موثق" : "منفذ", indicators: e.indicators || [], elements: [], groups: [], itemsMet: [],
+            evidence: mark ? "أشّرتِ أن الشاهد محفوظ" + (R && R[6] ? " (" + R[6] + ")" : "") : "لا شاهد محفوظ", ext: "", missing: mark ? [] : ["الشاهد غير محفوظ"], notes, repId: repId || "", mark });
+    });
+    out.forEach(u => { if (u.src !== "rec") u.open = "#uni-card-" + u.src + "-" + u.id; });
+    return out.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+}
+const stageBadge = s => `<span class="badge ${STAGE_KIND[s]}">${esc(STAGE_LABEL[s] || s)}</span>`;
+const indName = id => { const i = (window.TawjeehRecords?.INDICATORS || []).find(x => x.id === id); return i ? id + " " + i.short : id; };
+function uniCard(u) {
+    const tags = [stageBadge(u.stage), `<span class="badge goal">${esc(SRC_LABEL[u.src])}</span>`];
+    if (u.program) tags.push(`<span class="badge">${esc(progName(u.program))}</span>`);
+    if (u.week) tags.push(`<span class="badge">الأسبوع ${u.week}</span>`);
+    const links = [...u.indicators.map(id => `<span class="badge have">${esc(indName(id))}</span>`), ...u.elements.map(n => `<span class="badge goal">العنصر ${n}</span>`),
+        ...(u.nafes ? ['<span class="badge goal">نافس</span>'] : []), ...u.groups.map(f => `<span class="badge">${esc(window.TawjeehRecords.itemId(f))}${u.itemsMet.some(id => { const g = window.TawjeehRecords.GROUPS.find(x => x.first === f); return g && Number(id.slice(1)) >= f && Number(id.slice(1)) < f + g.items.length; }) ? " ✓" : ""}</span>`)];
+    const key = esc(u.src + ":" + u.id), ctl = [];
+    if (u.src === "rec") ctl.push(`<a class="act soft" href="${esc(u.open)}">فتح التقرير وتعديله</a>`);
+    else ctl.push(`<button type="button" class="act soft" data-uopen="${key}">فتحه تقريرًا وتعديله</button>`);
+    if (u.src === "rep") ctl.push(`<button type="button" class="act soft st" data-ust="${esc(u.id)}" aria-label="تغيير الحالة، الحالية: ${u.stage === "معد" ? "أُعدّ" : "نُفّذ"}">${u.stage === "معد" ? "أُعدّ ← نُفّذ" : "نُفّذ ← أُعدّ"}</button>`);
+    if (u.repId) ctl.push(`<label class="choice"><input type="checkbox" data-uev="${esc(u.repId)}" ${u.mark ? "checked" : ""}>الشاهد محفوظ</label>`);
+    ctl.push(`<button type="button" class="act soft" data-ucopy="${key}">نسخ التقرير</button>`);
+    return `<article class="rc ${u.stage === "معد" ? "" : "d"}" id="uni-card-${esc(u.src + "-" + u.id)}" data-uni="${key}"><small>${esc(u.when || "بلا تاريخ")}</small><h3>${esc(u.title)}</h3>
+        <div class="badges">${tags.join("")}</div>${u.desc ? `<p>${esc(u.desc)}</p>` : ""}
+        ${links.length ? `<div class="badges" aria-label="الروابط">${links.join("")}</div>` : ""}
+        <p class="caption">الشاهد: ${esc(u.evidence)}${u.ext ? ` · <a href="${esc(u.ext)}" target="_blank" rel="noopener">فتح الشاهد</a>` : ""}${u.rev > 1 ? " · عُدّل " + (u.rev - 1) + " مرة" : ""}</p>
+        ${(u.notes || []).map(n => `<p class="caption uni-note">${esc(n)}</p>`).join("")}
+        ${u.missing.length ? `<p class="caption uni-missing">ينقص: ${esc(u.missing.join("، "))}</p>` : ""}
+        <div class="rc-ctl">${ctl.join("")}</div></article>`;
+}
+// نص التقرير المختصر لكل عمل (يُلصق في نور أو ملف الشواهد)
+function uniText(u) {
+    const RR = window.TawjeehRecords;
+    if (u.src === "rep") {
+        const R = REP.find(x => x[0] === u.id);
+        return ["تقرير تنفيذ: " + R[2], "التاريخ: " + R[1], "المنفذة: الموجهة الطلابية", "الحالة: " + (rSt(R) ? "نُفّذ" : "أُعدّ"), "ما أُنجز: " + R[3]]
+            .concat(R[5].length ? ["المؤشرات التي يخدمها: " + R[5].map(i => OLD_EV[i][0]).join("، ")] : [], ["الشواهد: " + R[6] + (R[7] ? " — " + R[7] : "")]).join("\n");
+    }
+    if (u.src === "rec") {
+        const r = RR.get(u.id) || {};
+        const line = (label, v) => (Array.isArray(v) ? v.length : v) ? [label + ": " + (Array.isArray(v) ? v.join("، ") : v)] : [];
+        return ["تقرير تنفيذ: " + u.title, ...line("التاريخ", u.when), "المنفذة: الموجهة الطلابية", "الحالة: " + (STAGE_LABEL[u.stage] || u.stage), ...line("الفئة المستهدفة", r.target), ...line("الفصل", r.classroom),
+            ...line("المستفيدات", r.beneficiaries), ...line("الأساليب", r.methods), ...line("الأهداف", r.objectives), ...line("النتائج", r.outcomes), ...line("ملاحظة النتائج", r.outcomeNote),
+            ...line("التوصيات", r.recommendations), ...line("المؤشرات", u.indicators.map(indName)), "الشواهد: " + u.evidence + (u.ext ? " — " + u.ext : "")].join("\n");
+    }
+    return ["تقرير تنفيذ: " + u.title, "التاريخ: " + u.when, "المنفذة: الموجهة الطلابية", "الحالة: " + (STAGE_LABEL[u.stage] || u.stage), ...(u.desc ? ["ما أُنجز: " + u.desc] : []),
+        ...(u.program ? ["البرنامج: " + progName(u.program)] : []), ...(u.indicators.length ? ["المؤشرات: " + u.indicators.map(indName).join("، ")] : []), "الشواهد: " + u.evidence].join("\n");
+}
+// فتح عمل قديم في «تقرير تنفيذ برنامج»: يُحفظ تقريرًا مربوطًا بمعرّفه القديم، فيظهر مرة واحدة ويبقى القديم محفوظًا.
+function openAsReport(u) {
+    const d = { legacyId: u.id, title: u.title, date: u.date || "", when: u.when || "", desc: u.desc || "", program: u.program || "", executed: u.stage !== "معد", evidenceUrl: u.ext || "", indicators: u.indicators || [] };
+    try { sessionStorage.setItem("tawjeeh1448.legacyOpen", JSON.stringify(d)); } catch (e) { /* يكمل بلا تعبئة */ }
+    location.href = "./forms.html?legacy=" + encodeURIComponent(u.id) + "#report";
+}
+const findUni = key => UNI.find(u => u.src + ":" + u.id === key);
+function renderUnified() {
+    const box = $("uni-list");
+    if (!box) return;
+    UNI = unified();
+    window.dispatchEvent(new CustomEvent("tawjeeh-works"));
+    const count = s => UNI.filter(u => u.stage === s).length;
+    $("uni-tiles").innerHTML = [["الأعمال كلها", UNI.length, "بلا تكرار"], ["منفذ وموثق", count("موثق") + count("قيد المراجعة") + count("معتمد"), "له شاهد"], ["منفذ غير موثق", count("منفذ"), "يحتاج شاهدًا"], ["معد", count("معد"), "لم يُنفّذ بعد"]]
+        .map(([l, v, d], i) => `<div class="tile${i === 2 && v ? " warning" : ""}"><strong>${v}</strong><b>${esc(l)}</b><small>${esc(d)}</small></div>`).join("");
+    const fill = (id, opts) => { const s = $(id), cur = s.value; s.innerHTML = `<option value="">الكل</option>` + opts.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); s.value = opts.some(o => String(o[0]) === cur) ? cur : ""; };
+    fill("uni-prog", [...new Set(UNI.map(u => u.program).filter(Boolean))].sort().map(p => [p, progName(p)]));
+    fill("uni-ind", (window.TawjeehRecords?.INDICATORS || []).map(i => [i.id, i.id + " " + i.short]).concat([["nafes", "نافس"]]));
+    fill("uni-week", Object.keys(typeof WEEK_LABEL !== "undefined" ? WEEK_LABEL : {}).map(w => [w, "الأسبوع " + w]));
+    const q = $("uni-q").value.trim(), st = $("uni-stage").value, src = $("uni-src").value, pg = $("uni-prog").value, ind = $("uni-ind").value, wk = $("uni-week").value, miss = $("uni-missing").checked;
+    const shown = UNI.filter(u => (!q || [u.title, u.desc, u.when, progName(u.program)].join(" ").includes(q)) && (!st || u.stage === st) && (!src || u.src === src) && (!pg || u.program === pg)
+        && (!ind || (ind === "nafes" ? u.nafes : u.indicators.includes(ind))) && (!wk || String(u.week) === wk) && (!miss || u.missing.length));
+    const recNow = UNI.filter(u => u.src === "rec").length;
+    const conv = UNI.filter(u => u.src === "rec" && (window.TawjeehRecords.get(u.id) || {}).legacyId).length;
+    const reps = n => n === 1 ? "تقرير واحد" : n === 2 ? "تقريران" : n >= 3 && n <= 10 ? n + " تقارير" : n + " تقريرًا";
+    $("uni-lead").textContent = "يظهر " + shown.length + " من " + UNI.length + " عملًا (" + reps(recNow) + " في نماذجي" + (conv ? "، منها " + conv + " من السجل السابق بعد تحويلها" : "") + "، و" + UNI.filter(u => u.src === "rep").length + " من السجل السابق، و" + UNI.filter(u => u.src === "done").length + " من سجل المنجزات). الأعمال الثلاثة المسجلة في سجل المنجزات والسجل السابق معًا تظهر مرة واحدة.";
+    box.innerHTML = shown.length ? shown.map(uniCard).join("") : `<p class="caption">لا أعمال بهذه التصفية.</p>`;
+    renderTerm(); renderOverlays(); renderHome(); renderPrograms();
+}
+// ===== الملخص السريع في الرئيسية: من UNI نفسه =====
+function renderHome() {
+    const RR = window.TawjeehRecords, tiles = $("home-tiles");
+    if (!tiles || !RR) return;
+    const count = s => UNI.filter(u => u.stage === s).length;
+    const tile = ([l, v, d, warn]) => `<div class="tile${warn && v ? " warning" : ""}"><strong>${esc(String(v))}</strong><b>${esc(l)}</b><small>${esc(d)}</small></div>`;
+    tiles.innerHTML = [["أعمالي كلها", UNI.length, "كل عمل مرة واحدة"], ["موثق", count("موثق"), "له شاهد، قبل المراجعة"], ["منفذ غير موثق", count("منفذ"), "يحتاج شاهدًا", 1], ["معد", count("معد"), "لم يُنفّذ بعد"],
+        ["قيد المراجعة", count("قيد المراجعة"), "باختيارك في التقرير"], ["معتمد", count("معتمد"), "لا يُضبط إلا بيدك"]].map(tile).join("");
+    const recs = UNI.filter(u => u.src === "rec");
+    const allItems = RR.GROUPS.reduce((n, g) => n + g.items.length, 0);
+    const met = new Set(recs.flatMap(u => u.itemsMet));
+    const sup = new Set();
+    recs.forEach(u => u.groups.forEach(f => { const g = RR.GROUPS.find(x => x.first === f); if (g) g.items.forEach((_, i) => { const id = RR.itemId(f + i); if (!met.has(id)) sup.add(id); }); }));
+    const inds = RR.INDICATORS.filter(i => UNI.some(u => u.indicators.includes(i.id))).length;
+    $("home-eval").innerHTML = [["بنود استوفت متطلبها", met.size + " من " + allItems, "بتأكيدك في خريطة الربط"], ["بنود عليها شاهد داعم فقط", sup.size, "لا تُحتسب «نُفذ»"],
+        ["مؤشرات لها عمل مرتبط", inds + " من " + RR.INDICATORS.length, "وجود عمل لا يعني تحقق المؤشر"]].map(tile).join("");
+}
+// ===== البرامج: من programs.json وأسابيع الخطة، وأعمال كل برنامج من UNI =====
+function renderPrograms() {
+    const box = $("prog-list");
+    if (!box || typeof DONE === "undefined") return;
+    const weeks = {};
+    if (typeof WEEK_PROGRAMS !== "undefined") Object.entries(WEEK_PROGRAMS).forEach(([w, ps]) => ps.forEach(p => { (weeks[p] = weeks[p] || []).push(Number(w)); }));
+    const ids = DONE.programs.size ? [...DONE.programs.keys()] : Object.keys(weeks).sort();
+    box.innerHTML = ids.length ? ids.map(id => {
+        const mine = UNI.filter(u => u.program === id), ex = mine.filter(u => u.stage !== "معد").length;
+        const wk = (weeks[id] || []).sort((a, b) => a - b);
+        return `<article class="rc fc"><small>${esc(id)}${wk.length ? " · الأسبوع " + wk.join("، ") : ""}</small><h3>${esc(progName(id))}</h3>
+            <p class="caption">${mine.length ? "في سجل أعمالي: " + mine.length + " (منفذ " + ex + "، معد " + (mine.length - ex) + ")" : "لا أعمال مسجلة لهذا البرنامج بعد"}</p>
+            <div class="rc-ctl">${id === "P16" ? "" : `<a class="act soft" href="./forms.html?program=${encodeURIComponent(id)}#report">فتح بطاقة البرنامج</a>`}${mine.length ? `<button type="button" class="act soft" data-prog="${esc(id)}">أعماله في سجل أعمالي</button>` : ""}</div></article>`;
+    }).join("") : `<p class="caption">تعذّر تحميل قائمة البرامج الآن.</p>`;
+}
+// ===== التقرير الفصلي: من التنفيذات المسجّلة نفسها =====
+function termText() {
+    const ex = UNI.filter(u => u.stage !== "معد");
+    const by = (key, label) => { const m = {}; ex.forEach(u => (Array.isArray(u[key]) ? u[key] : [u[key]]).filter(Boolean).forEach(k => { m[k] = (m[k] || 0) + 1; })); return Object.entries(m).map(([k, n]) => label(k) + ": " + n); };
+    const benef = ex.filter(u => u.src === "rec").reduce((s, u) => s + (Number((window.TawjeehRecords.get(u.id) || {}).beneficiaries) || 0), 0);
+    return ["التقرير الفصلي لأعمال التوجيه الطلابي — الابتدائية العاشرة بالرس — الفصل الأول 1448هـ", "",
+        "الأعمال المنفذة: " + ex.length + " (موثق " + ex.filter(u => STAGE_KIND[u.stage] === "have").length + "، غير موثق " + ex.filter(u => u.stage === "منفذ").length + ")، والمعدة ولم تُنفّذ: " + UNI.filter(u => u.stage === "معد").length + ".",
+        "مجموع المستفيدات في تقارير نماذجي: " + benef + ".", "", "حسب البرنامج:", ...by("program", progName), "", "حسب مؤشر التقويم الخارجي:", ...by("indicators", indName), "", "حسب عنصر السلم:", ...by("elements", n => "العنصر " + n), "",
+        "الأعمال المنفذة:", ...ex.map(u => "- " + (u.when || "بلا تاريخ") + ": " + u.title + " (" + STAGE_LABEL[u.stage] + ")"), "",
+        "ملاحظة: هذا التقرير يجمع ما سُجّل فقط. ما يُرصد في نور يُؤخذ من نور نفسه، واعتماد المديرة لا يُفترض."].join("\n");
+}
+function renderTerm() {
+    const body = $("uni-term-body");
+    if (!body) return;
+    body.innerHTML = `<pre class="uni-term">${esc(termText())}</pre><div class="rc-ctl"><button type="button" class="act" id="uni-term-copy">نسخ التقرير</button><button type="button" class="act soft" id="uni-term-print">طباعة</button></div>`;
+}
+// ===== روابط السجل الموحد داخل الأقسام الأخرى (استمارة المديرة، العناصر، المؤشرات، مهام الأسبوع) =====
+function uniBlock(list, title) {
+    return `<strong>${esc(title)} (${list.length})</strong><ul class="checklist linked-list">${list.map(u => `<li><span class="linked-mark" aria-hidden="true">✓</span><span>${esc(u.title)} ${stageBadge(u.stage)}
+        <small>${esc(u.when)}${u.missing.length ? " · ينقص: " + esc(u.missing.join("، ")) : ""}</small> <a href="${esc(u.open)}">${u.src === "rec" ? "فتح التقرير" : "عرضه في سجل أعمالي"}</a></span></li>`).join("")}</ul>`;
+}
+function setBlock(host, cls, html) {
+    if (!host) return;
+    let el = host.querySelector(":scope > ." + cls);
+    if (!html) { el?.remove(); return; }
+    if (!el) { el = document.createElement("div"); el.className = "ev-linked has " + cls; host.prepend(el); }
+    el.innerHTML = html;
+}
+function renderOverlays() {
+    const RR = window.TawjeehRecords;
+    if (!RR) return;
+    const recs = UNI.filter(u => u.src === "rec");
+    // بنود استمارة المديرة: الحالة الأصلية تبقى، ويُضاف بجانبها ما في سجل أعمالي
+    document.querySelectorAll('th[scope="row"]').forEach(th => {
+        const id = th.textContent.trim();
+        if (!/^M\d{3}$/.test(id)) return;
+        const n = Number(id.slice(1)), g = RR.GROUPS.find(x => n >= x.first && n < x.first + x.items.length);
+        const cell = th.parentElement.children[2];
+        if (!g || !cell) return;
+        cell.querySelector(".uni-item")?.remove();
+        const met = recs.filter(u => u.itemsMet.includes(id)), sup = recs.filter(u => u.groups.includes(g.first) && !u.itemsMet.includes(id));
+        if (!met.length && !sup.length) return;
+        const span = document.createElement("span");
+        span.className = "uni-item";
+        const a = (u, t) => `<a href="${esc(u.open)}">${esc(t)}</a>`;
+        span.innerHTML = met.length ? `<span class="badge have">استوفى متطلبه في تنفيذ</span> ${met.map(u => a(u, u.when)).join("، ")}`
+            : `<span class="badge">شاهد داعم، لم يُؤكَّد المتطلب</span> ${sup.map(u => a(u, u.when)).join("، ")}`;
+        cell.append(" ", span);
+    });
+    // عناصر السلم
+    RR.ELEMENTS.forEach(e => {
+        const card = $("element-" + e.n), mine = recs.filter(u => u.elements.includes(e.n));
+        setBlock(card?.querySelector(".card-body"), "uni-el", mine.length ? uniBlock(mine, "أعمال من «سجل أعمالي» تدعم هذا العنصر (شاهد داعم)") : "");
+    });
+    // مؤشرات التقويم الخارجي (البطاقات بنفس ترتيب SCHOOL_IND)
+    // كل أعمال «سجل أعمالي» المرتبطة بالمؤشر (تقارير نماذجي والسجل السابق وسجل المنجزات)، كل عمل مرة واحدة.
+    if (typeof SCHOOL_IND !== "undefined") SCHOOL_IND.forEach((ind, i) => {
+        const card = document.querySelectorAll("#external details.card")[i], mine = UNI.filter(u => u.indicators.includes(ind.id));
+        setBlock(card?.querySelector(".card-body"), "uni-ind", mine.length ? uniBlock(mine, "أعمال من «سجل أعمالي» مرتبطة بهذا المؤشر (شاهد داعم، لا يعني تحقق المؤشر)")
+            : `<strong>أعمال من «سجل أعمالي»: لا أعمال مرتبطة بعد</strong>`);
+        const badges = card?.querySelector(".badges");
+        if (badges) {
+            let b = badges.querySelector(".uni-ind-count");
+            if (!b) { b = document.createElement("span"); badges.append(b); }
+            b.className = "badge uni-ind-count " + (mine.length ? "have" : "");
+            b.textContent = "أعمال مرتبطة: " + mine.length;
+        }
+    });
+    // مهام الأسبوع المعروض
+    const tasks = $("week-tasks");
+    if (tasks) {
+        const m = /الأسبوع\s+(\d+)/.exec(tasks.querySelector(".week-name strong")?.textContent || "");
+        const w = m ? Number(m[1]) : null;
+        let box = $("uni-week-box");
+        if (!box) { box = document.createElement("div"); box.id = "uni-week-box"; tasks.after(box); }
+        // برامج الأسبوع ظاهرة ببطاقاتها في الأعلى؛ هنا بقية أعمال الأسبوع فقط
+        const own = typeof WEEK_PROGRAMS !== "undefined" ? WEEK_PROGRAMS[w] || [] : [];
+        const mine = UNI.filter(u => w && u.week === w && !(u.src === "rec" && own.includes(u.program)));
+        box.className = mine.length ? "ev-linked has" : "";
+        box.innerHTML = mine.length ? uniBlock(mine, "أعمال أخرى هذا الأسبوع في «سجل أعمالي»") : "";
+    }
+}
+function startUnified() {
+    ["uni-q", "uni-stage", "uni-src", "uni-prog", "uni-ind", "uni-week", "uni-missing"].forEach(id => $(id)?.addEventListener(id === "uni-q" ? "input" : "change", renderUnified));
+    $("uni-term")?.addEventListener("click", async e => {
+        if (e.target.id === "uni-term-copy") { try { await navigator.clipboard.writeText(termText()); e.target.textContent = "نُسخ ✓"; } catch (x) { e.target.textContent = "تعذر النسخ"; } }
+        if (e.target.id === "uni-term-print") {
+            const w = window.open("", "_blank");
+            if (!w) return;
+            w.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>التقرير الفصلي</title><style>body{font-family:system-ui,sans-serif;padding:24px;line-height:1.8}pre{white-space:pre-wrap;font:inherit}</style></head><body><pre>${esc(termText())}</pre></body></html>`);
+            w.document.close(); w.print();
+        }
+    });
+    let t;
+    const again = () => { clearTimeout(t); t = setTimeout(renderUnified, 150); };
+    // بيانات وصلت من جهاز آخر أو تبويب آخر: تُقرأ من جديد قبل أي حفظ من هذه الصفحة.
+    window.addEventListener("tawjeeh-synced", () => { loadW(); rep(); setHot(); again(); });
+    window.addEventListener("tawjeeh-records", again);
+    window.addEventListener("donelog", again);
+    window.addEventListener("storage", e => { if (!e.key || e.key === KEY) { loadW(); rep(); } if (!e.key || /^tawjeeh1448\.(rec\.|worklog)/.test(e.key)) again(); });
+    window.addEventListener("pageshow", again);
+    $("strip")?.addEventListener("click", () => setTimeout(renderOverlays, 0));
+    $("week-tasks")?.addEventListener("click", () => setTimeout(renderOverlays, 0));
+    $("rep-list")?.addEventListener("click", again);
+    $("rep-list")?.addEventListener("change", again);
+    // وظائف السجل السابق داخل «سجل أعمالي»: تغيير الحالة والشاهد يكتبان في المفتاح نفسه (tawjeeh1448.worklog.v1) وبالمعرّف نفسه
+    $("uni-list")?.addEventListener("change", e => {
+        const k = e.target.dataset.uev;
+        if (!k || !REP.some(R => R[0] === k)) return;
+        W.rep[k] = { ...W.rep[k], ev: e.target.checked ? 1 : 0 }; saveW(); rep(); renderUnified();
+    });
+    $("uni-list")?.addEventListener("click", async e => {
+        const t = e.target.closest("button");
+        if (!t) return;
+        if (t.dataset.ust) {
+            const R = REP.find(x => x[0] === t.dataset.ust);
+            if (!R) return;
+            W.rep[R[0]] = { ...W.rep[R[0]], st: rSt(R) ? 0 : 1 }; saveW(); rep(); renderUnified();
+            $("uni-card-rep-" + R[0])?.querySelector("[data-ust]")?.focus();
+            return;
+        }
+        const u = findUni(t.dataset.ucopy || t.dataset.uopen || "");
+        if (!u) return;
+        if (t.dataset.uopen) { openAsReport(u); return; }
+        try { await navigator.clipboard.writeText(uniText(u)); t.textContent = "نُسخ ✓"; } catch (x) { t.textContent = "تعذر النسخ"; }
+        setTimeout(() => { t.textContent = "نسخ التقرير"; }, 2000);
+    });
+    $("prog-list")?.addEventListener("click", e => {
+        const p = e.target.closest("[data-prog]")?.dataset.prog;
+        if (!p) return;
+        ["uni-q", "uni-stage", "uni-src", "uni-ind", "uni-week"].forEach(id => { $(id).value = ""; });
+        $("uni-missing").checked = false;
+        renderUnified(); $("uni-prog").value = p; renderUnified();
+        location.hash = "#unified";
+    });
+    // رابط إلى بطاقة عمل مخفية بالتصفية: تُمسح التصفية ليظهر العمل.
+    window.tawjeehUni = {
+        reveal(id) {
+            if (!/^uni-card-/.test(id) || $(id)) return;
+            ["uni-q", "uni-stage", "uni-src", "uni-prog", "uni-ind", "uni-week"].forEach(x => { if ($(x)) $(x).value = ""; });
+            if ($("uni-missing")) $("uni-missing").checked = false;
+            renderUnified();
+        },
+    };
+    renderUnified();
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", startUnified); else startUnified();
 })();

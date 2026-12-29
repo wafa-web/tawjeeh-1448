@@ -397,3 +397,29 @@ thead { background: #e3efec; }
 #rep-flt button[aria-pressed="true"] { background: var(--rust-grad); border-color: #c25750; color: #fff; }
 #imp-text { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--control-line); border-radius: 6px; padding: 8px; background: var(--surface); color: var(--ink); }
 .analysis-link { margin-inline-end: 6px; }
+
+/* السجل الموحد للتنفيذ */
+.uni-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 8px 12px; align-items: end; margin-block: 10px; }
+.uni-filters .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.uni-filters input[type="search"], .uni-filters select { min-height: 44px; font-size: 16px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.uni-filters .choice { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.uni-missing { color: var(--warn-ink); }
+.uni-item { display: block; margin-top: 4px; font-size: 13px; }
+.uni-term { white-space: pre-wrap; font: inherit; background: var(--soft); padding: 12px; border-radius: 8px; max-height: 28rem; overflow: auto; }
+#uni-week-box { margin-top: 12px; }
+/* ===== التخطيط في ثمانية أقسام ===== */
+#section-links a[aria-current="page"] { background: var(--rust-grad, var(--brand)); color: #fff; font-weight: 600; }
+.page-tabs { margin-top: 0; }
+.page-lead { margin-bottom: 12px; }
+.page-fold { margin-top: 14px; }
+.page-fold > summary h2 { font-size: 1.05rem; }
+.uni-note { color: var(--muted); border-inline-start: 3px solid var(--line); padding-inline-start: 8px; }
+/* منجزات سجل المنجزات تظهر داخل «أعمال من سجل أعمالي» في بطاقة المؤشر، فلا تُكرر */
+#external .ev-done, #external .badge.ev-done-count { display: none; }
+/* صفحة الأسبوع: البرنامج ببطاقته، ثم التذكير */
+.week-programs, .week-programs + .task-list, .week-always { margin-top: 10px; }
+.week-programs h3 { margin-top: 0; }
+.week-program { padding-block: 10px; border-top: 1px dashed var(--line); }
+.week-program .row-title { flex-wrap: wrap; margin-bottom: 8px; }
+.week-program .act { display: inline-flex; align-items: center; text-decoration: none; }
+.week-always summary { min-height: 44px; display: list-item; padding-block: 8px; cursor: pointer; font-weight: 700; }

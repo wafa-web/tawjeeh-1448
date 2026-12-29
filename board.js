@@ -1,24 +1,25 @@
 "use strict";
 
-// أدوات تفاعلية: مهام الأسبوع للتأشير، حاسبة مؤشرات نور، وقوائم تجهيز الشواهد.
+// أدوات تفاعلية: برنامج الأسبوع وتذكيراته، حاسبة مؤشرات نور، وقوائم تجهيز الشواهد.
 // كل ما يُدخل هنا يُحفظ في هذا المتصفح فقط (localStorage) ولا يُرسل إلى أي مكان.
 (() => {
     const KEY = "tawjeeh1448.board.v1";
     const BLANK = { checks: {}, custom: {}, ev: {}, noor: { stu: "", vis: "", cas: "", pos: "", open: "" } };
-    let S = structuredClone(BLANK);
-    try {
-        const saved = JSON.parse(localStorage.getItem(KEY) || "null");
-        if (saved && typeof saved === "object") S = { ...S, ...saved, noor: { ...S.noor, ...(saved.noor || {}) } };
-    } catch (e) { /* بيانات تالفة: نبدأ من جديد */ }
-    let saveTimer;
+    let S;
+    function load() {
+        S = structuredClone(BLANK);
+        try {
+            const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+            if (saved && typeof saved === "object") S = { ...S, ...saved, noor: { ...S.noor, ...(saved.noor || {}) } };
+        } catch (e) { /* بيانات تالفة: نبدأ من جديد */ }
+    }
+    load();
+    // يُحفظ فورًا، حتى لا تصل مزامنة من جهاز آخر بين التأشير والحفظ.
     function save() {
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(() => {
-            try {
-                localStorage.setItem(KEY, JSON.stringify(S));
-                status("محفوظ في هذا الجهاز فقط");
-            } catch (e) { status("تعذر الحفظ في هذا المتصفح"); }
-        }, 400);
+        try {
+            localStorage.setItem(KEY, JSON.stringify(S));
+            status("محفوظ في هذا الجهاز");
+        } catch (e) { status("تعذر الحفظ في هذا المتصفح"); }
     }
     function status(text) { document.querySelectorAll(".board-save").forEach(el => { el.textContent = text; }); }
 
@@ -77,11 +78,49 @@
         { g: "أعمال مستمرة", items: CONT },
         { g: "مستجدات", items: S.custom[w] || [], custom: true },
     ];
+    // groupsOf بترتيبها ومفاتيحها القديمة لا تتغير: عليها تأشيرات محفوظة ومتزامنة، ويحتاجها استيراد اللوحة القديمة.
+    // المعروض كله للتذكير ولا يدخل في النسبة: بنود البرنامج الخمسة بصياغة تناسبه، ثم EXTRA والمستجدات. والأعمال المستمرة في التذكير الدائم.
+    // موضوع الحصة والإذاعة حين لا يصلح اسم الأسبوع عنوانًا أمام الطالبات.
+    const TOPIC = {
+        2: "التكيف المدرسي", 3: "السلوك الإيجابي", 4: "بر الوالدين والتعاون مع الأسرة", 5: "الرفق والوقاية من التنمر",
+        6: "الانضباط والحضور المبكر", 7: "التصرف السليم وقت الأزمات والعادات الصحية", 11: "التميز وتنمية الموهبة", 12: "العادات الصحية",
+        14: "تقبّل الاختلاف واحترام الآخرين", 16: "المواظبة على الحضور", 17: "تنظيم الوقت والاستذكار",
+        18: "الاستذكار وخفض قلق الاختبار", 19: "الاجتهاد والتميز",
+    };
+    const FIRST = { 4: "لقاء أولياء الأمور: الشراكة بين الأسرة والمدرسة", 14: "جلسة فردية أو جمعية للمستفيدات: رعاية ودعم الفئات الخاصة" };
+    // بالترتيب نفسه في STD، فتبقى التأشيرات القديمة على بنودها. الفئة المستهدفة من الخطة (programs.json).
+    function programReminders(w) {
+        const lines = STD(TOPIC[w] || PROG[w]);
+        const targets = [...new Set(cardPrograms(w).map(p => DONE.targets?.get(p)).filter(Boolean))].join("؛ ");
+        if (FIRST[w]) lines[0] = FIRST[w];
+        // مؤشر التحقق في استمارة المديرة يشترط الرصد في نور على «جميع الطلبة»، فيبقى نص STD وتُذكر فئة الخطة بعده.
+        if (targets) lines[3] += `، وفئة البرنامج في الخطة: ${targets}`;
+        return lines;
+    }
     const keyOf = (w, g, i) => w + "|" + g + "|" + i;
-    function weekCount(w) {
-        let done = 0, all = 0;
-        groupsOf(w).forEach(G => G.items.forEach((_, i) => { all++; if (S.checks[keyOf(w, G.g, G.custom ? "c" + i : i)]) done++; }));
-        return { done, all };
+    const remindersOf = w => [
+        ...programReminders(w).map((text, i) => ({ text, k: keyOf(w, "برنامج الأسبوع", i) })),
+        ...(EXTRA[w] || []).map((text, i) => ({ text, k: keyOf(w, "برنامج الأسبوع", STD("").length + i) })),
+        ...(S.custom[w] || []).map((text, i) => ({ text, k: keyOf(w, "مستجدات", "c" + i), del: i })),
+    ];
+
+    // ===== حالة برنامج الأسبوع: من «سجل أعمالي» نفسه، لا من التأشير =====
+    // لم يُنفّذ أو معد = 0، منفذ بلا شاهد = 50، منفذ موثق = 100. إعداد التقرير وحده لا يُحسب تنفيذًا.
+    const cardPrograms = w => (WEEK_PROGRAMS[w] || []).filter(p => p !== "P16");  // P16 تقويم داخلي بلا بطاقة
+    // يُحسب التنفيذ في أسبوعه المخطط فقط: تاريخ التنفيذ (أو تاريخ أحد الفصول) يقع في الأسبوع نفسه.
+    const PCT = { "معد": 0, "منفذ": 50, "قيد المراجعة": 100, "موثق": 100, "معتمد": 100 };
+    const STATE = { "معد": "أُعدّ ولم يُنفّذ بعد", "منفذ": "منفذ، يحتاج شاهدًا", "موثق": "منفذ وموثق", "قيد المراجعة": "منفذ، قيد المراجعة", "معتمد": "معتمد (بإقرارك)" };
+    function programState(p, w) {
+        const works = (window.tawjeehWorks ? window.tawjeehWorks.list() : []).filter(u => u.program === p && (
+            u.src === "rec" ? u.weeks.includes(w)
+                : u.src === "done" && u.week === w && u.type !== "إذاعة"));
+        const pct = u => u.src === "rec" && !u.evidenced ? Math.min(PCT[u.stage] || 0, 50) : PCT[u.stage] || 0;
+        const best = works.sort((a, b) => pct(b) - pct(a) || (a.src === "rec" ? 0 : 1) - (b.src === "rec" ? 0 : 1))[0];
+        return best ? { pct: pct(best), text: STATE[best.stage], work: best } : { pct: 0, text: "لم يُنفّذ بعد", work: null };
+    }
+    function weekPct(w) {
+        const list = cardPrograms(w);
+        return list.length ? Math.round(list.reduce((sum, p) => sum + programState(p, w).pct, 0) / list.length) : 0;
     }
 
     // ===== مهام الأسبوع (داخل «ماذا أعمل الآن») =====
@@ -92,30 +131,30 @@
                 <div class="week-name" aria-live="polite"></div>
                 <button type="button" class="pick" data-step="1" aria-label="الأسبوع التالي">←</button>
             </div>
-            <div class="meter" role="progressbar" aria-label="نسبة إنجاز مهام الأسبوع" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+            <div class="meter" role="progressbar" aria-label="اكتمال برنامج الأسبوع" aria-valuemin="0" aria-valuemax="100"><i></i></div>
             <p class="week-progress caption"></p>
+            <div class="week-programs panel"></div>
             <div class="task-list panel"></div>
             <div class="row-add">
-                <input type="text" id="new-task" placeholder="أضيفي مهمة مستجدة لهذا الأسبوع" aria-label="مهمة جديدة">
+                <input type="text" id="new-task" placeholder="أضيفي تذكيرًا لهذا الأسبوع" aria-label="تذكير جديد">
                 <button type="button" class="act" id="add-task">إضافة</button>
             </div>
             <div class="row-add">
                 <button type="button" class="act soft" id="copy-week">نسخ ملخص الأسبوع للجدول</button>
                 <span class="board-save caption" role="status"></span>
-            </div>`;
+            </div>
+            <details class="panel week-always"><summary>تذكير دائم كل أسبوع (للقراءة فقط)</summary><ul>${CONT.map(text => `<li>${escapeHtml(text)}</li>`).join("")}</ul></details>`;
 
     // ===== شريط الأسابيع في رأس الصفحة =====
     const strip = document.getElementById("strip");
-    // أسبوع «نُفذ»: كل برامجه في الخطة لها إدخال منفَّذ في سجل المنجزات (done-log.json) في هذا الأسبوع (الإذاعات لا تكفي وحدها).
-    const weekExecuted = w => (WEEK_PROGRAMS[w] || []).length > 0 && WEEK_PROGRAMS[w].every(p =>
-        DONE.entries.some(e => e.program === p && e.week === w && e.type !== "إذاعة"));
+    // أسبوع «نُفذ»: كل برامجه نُفّذت، من بطاقاتها في سجل أعمالي أو من سجل المنجزات في الأسبوع نفسه (الإذاعات لا تكفي وحدها).
+    const weekExecuted = w => cardPrograms(w).length > 0 && cardPrograms(w).every(p => programState(p, w).pct >= 50);
     function renderStrip() {
         strip.innerHTML = WEEKS.map(w => {
-            const { done, all } = weekCount(w);
-            const pct = all ? Math.round(done * 100 / all) : 0;
+            const pct = weekPct(w);
             const ran = weekExecuted(w);
             const cls = ["wk", w === deviceWeek ? "cur" : "", deviceWeek && w < deviceWeek ? "done" : "", w === sel ? "sel" : "", ran ? "ran" : ""].join(" ");
-            return `<button type="button" class="${cls}" role="listitem" data-w="${w}" aria-label="الأسبوع ${w}: ${escapeHtml(PROG[w])}، منجز ${pct}٪${ran ? "، برنامجه نُفذ" : ""}"><span class="n">${w}${ran ? '<i class="tick" aria-hidden="true">✓</i>' : ""}</span><span class="p">${escapeHtml(PROG[w])}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
+            return `<button type="button" class="${cls}" role="listitem" data-w="${w}" aria-label="الأسبوع ${w}: ${escapeHtml(PROG[w])}، اكتمال برنامجه ${pct}٪${ran ? "، برنامجه نُفذ" : ""}"><span class="n">${w}${ran ? '<i class="tick" aria-hidden="true">✓</i>' : ""}</span><span class="p">${escapeHtml(PROG[w])}</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
         }).join("");
         document.getElementById("wk-num").textContent = sel;
         document.getElementById("wk-prog").textContent = PROG[sel];
@@ -142,26 +181,31 @@
             `<strong>الأسبوع ${sel}: ${escapeHtml(PROG[sel])}${weekExecuted(sel) ? ' <span class="badge have">نُفذ</span>' : ""}</strong><small>${escapeHtml(WEEK_LABEL[sel])}${today}</small>`;
         tasksSection.querySelector('[data-step="-1"]').disabled = sel === WEEKS[0];
         tasksSection.querySelector('[data-step="1"]').disabled = sel === WEEKS[WEEKS.length - 1];
-        tasksSection.querySelector(".task-list").innerHTML = groupsOf(sel).map(G => {
-            const lis = G.items.map((text, i) => {
-                const k = keyOf(sel, G.g, G.custom ? "c" + i : i);
-                const id = "task-" + sel + "-" + (G.custom ? "c" : G.g === "أعمال مستمرة" ? "m" : "p") + i;
-                const on = !!S.checks[k];
-                return `<li class="${on ? "on" : ""}"><input type="checkbox" id="${id}" data-k="${escapeHtml(k)}"${on ? " checked" : ""}>
-                    <label for="${id}">${escapeHtml(text)}</label>
-                    ${G.custom ? `<button type="button" class="del" data-del="${i}" aria-label="حذف المهمة">×</button>` : ""}</li>`;
-            }).join("");
-            return `<h3>${G.g}</h3>${lis ? `<ul class="checklist">${lis}</ul>` : `<p class="caption">لا مستجدات بعد.</p>`}`;
+        tasksSection.querySelector(".week-programs").innerHTML = `<h3>برنامج الأسبوع</h3>` + cardPrograms(sel).map(p => {
+            const s = programState(p, sel);
+            // عمل محفوظ: يُفتح نفسه. ومن سجل المنجزات: يُحوَّل إلى بطاقة بمعرّفه، فلا يتكرر العمل في الحالتين.
+            const href = s.work?.src === "rec" ? s.work.open : `./forms.html?program=${p}&week=${sel}#report`;
+            return `<div class="week-program"><div class="row-title"><strong>${escapeHtml(DONE.programs.get(p) || PROG[sel])}</strong><span class="badge ${s.pct === 100 ? "have" : s.pct ? "need" : ""}">${escapeHtml(s.text)}</span></div>
+                <a class="act" href="${escapeHtml(href)}"${s.work?.src === "done" ? ` data-convert="${escapeHtml(s.work.id)}"` : ""}>فتح بطاقة البرنامج</a></div>`;
         }).join("");
-        const { done, all } = weekCount(sel);
-        const pct = all ? Math.round(done * 100 / all) : 0;
+        const reminders = remindersOf(sel);
+        tasksSection.querySelector(".task-list").innerHTML = `<h3>لا تنسي هذا الأسبوع</h3>` + (reminders.length
+            ? `<p class="caption">للتذكير فقط، والتأشير اختياري ولا يدخل في النسبة.</p><ul class="checklist">${reminders.map((item, i) => {
+                const on = !!S.checks[item.k], id = "task-" + sel + "-" + i;
+                return `<li class="${on ? "on" : ""}"><input type="checkbox" id="${id}" data-k="${escapeHtml(item.k)}"${on ? " checked" : ""}>
+                    <label for="${id}">${escapeHtml(item.text)}</label>
+                    ${item.del !== undefined ? `<button type="button" class="del" data-del="${item.del}" aria-label="حذف التذكير: ${escapeHtml(item.text)}">×</button>` : ""}</li>`;
+            }).join("")}</ul>` : `<p class="caption">لا مهام خاصة بهذا الأسبوع. أضيفي تذكيرًا إن احتجتِ.</p>`);
+        const pct = weekPct(sel);
         const meter = tasksSection.querySelector(".meter");
         meter.setAttribute("aria-valuenow", pct);
         meter.querySelector("i").style.width = pct + "%";
-        tasksSection.querySelector(".week-progress").textContent = `أنجزتِ ${done} من ${all} (${pct}٪)`;
+        tasksSection.querySelector(".week-progress").textContent = `اكتمال البرنامج: ${pct}٪ (تُحسب من بطاقة البرنامج: التنفيذ 50٪ والشاهد 50٪)`;
         renderStrip();
     }
     tasksSection.addEventListener("click", event => {
+        const convert = event.target.closest("[data-convert]");
+        if (convert && window.tawjeehWorks?.convert(convert.dataset.convert)) { event.preventDefault(); return; }
         const step = event.target.closest("[data-step]");
         if (step) {
             const i = WEEKS.indexOf(sel) + Number(step.dataset.step);
@@ -187,7 +231,9 @@
         const k = event.target.dataset.k;
         if (!k) return;
         if (event.target.checked) S.checks[k] = 1; else delete S.checks[k];
+        const id = event.target.id;
         renderTasks(); save();
+        document.getElementById(id)?.focus({ preventScroll: true });
     });
     function addTask() {
         const input = document.getElementById("new-task");
@@ -201,9 +247,8 @@
     document.getElementById("new-task").addEventListener("keydown", event => { if (event.key === "Enter") addTask(); });
     document.getElementById("copy-week").addEventListener("click", async () => {
         const lines = ["الأسبوع " + sel + " (" + WEEK_LABEL[sel] + "): " + PROG[sel]];
-        groupsOf(sel).forEach(G => G.items.forEach((text, i) => {
-            lines.push((S.checks[keyOf(sel, G.g, G.custom ? "c" + i : i)] ? "✓ نُفذ: " : "✗ لم يُنفذ: ") + text);
-        }));
+        cardPrograms(sel).forEach(p => lines.push("برنامج: " + (DONE.programs.get(p) || PROG[sel]) + " — " + programState(p, sel).text));
+        remindersOf(sel).forEach(item => lines.push((S.checks[item.k] ? "✓ نُفذ: " : "✗ لم يُنفذ: ") + item.text));
         try { await navigator.clipboard.writeText(lines.join("\n")); status("نُسخ الملخص، الصقيه في الجدول الأسبوعي"); }
         catch (e) { status("تعذر النسخ من هذا المتصفح"); }
     });
@@ -211,8 +256,9 @@
     // ===== قسم: حاسبة مؤشرات نور =====
     const noorSection = document.getElementById("noor-calc");
     const FIELDS = [["stu", "عدد الطالبات"], ["vis", "زيارات أولياء الأمور"], ["cas", "دراسات الحالة"], ["pos", "رصد السلوك الإيجابي"], ["open", "حالات قيد المعالجة"]];
-    noorSection.className = "noor-grid";
-    noorSection.innerHTML = `<div class="panel noor-meters"></div>
+    // القسم أُزيل من الواجهة؛ تبقى أرقام نور المحفوظة في S.noor كما هي وتُزامَن مع اللوحة.
+    if (noorSection) noorSection.className = "noor-grid";
+    if (noorSection) noorSection.innerHTML = `<div class="panel noor-meters"></div>
             <div class="panel"><div class="noor-inputs">${FIELDS.map(([k, label]) => `
                 <div><label for="noor-${k}">${label}</label><input type="number" inputmode="numeric" min="0" id="noor-${k}" data-noor="${k}"></div>`).join("")}</div>
             <span class="board-save caption" role="status"></span></div>`;
@@ -222,6 +268,7 @@
         ["رصد السلوك الإيجابي", "pos", 50, "تقارير > تقارير المتابعة > كشف المتابعة > الإيجابي (المستهدف من الفصل الثاني)"],
     ];
     function renderNoor() {
+        if (!noorSection) return;
         const n = Number(S.noor.stu) || 0;
         let html = TARGETS.map(([title, k, target, path]) => {
             const v = Number(S.noor[k]) || 0;
@@ -240,7 +287,7 @@
             <small>المستهدف صفر · ${open ? "حدّثي هذه الحالات أو أغلقيها بناءً على نتيجة" : "لا حالات معلقة"}</small></div>`;
         noorSection.querySelector(".noor-meters").innerHTML = html;
     }
-    noorSection.querySelectorAll("[data-noor]").forEach(input => {
+    if (noorSection) noorSection.querySelectorAll("[data-noor]").forEach(input => {
         input.value = S.noor[input.dataset.noor] ?? "";
         input.addEventListener("input", () => { S.noor[input.dataset.noor] = input.value; renderNoor(); save(); });
     });
@@ -343,7 +390,11 @@
         });
     }
     window.addEventListener("donelog", () => { renderDone(); renderTasks(); });
-    window.addEventListener("storage", event => { if (event.key === LINKS_KEY) renderLinked(); });
+    window.addEventListener("tawjeeh-works", renderTasks);  // تغيّر «سجل أعمالي»: تتحدث حالة البرامج والشريط
+    // وصلت بيانات من جهاز آخر أو تبويب آخر: تُقرأ من جديد حتى لا يمسحها الحفظ التالي من هذه الصفحة.
+    const refresh = () => { load(); renderTasks(); renderNoor(); renderEv(); renderLinked(); };
+    window.addEventListener("tawjeeh-synced", refresh);
+    window.addEventListener("storage", event => { if (!event.key || event.key === KEY) refresh(); else if (event.key === LINKS_KEY) renderLinked(); });
     window.addEventListener("pageshow", renderLinked);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) renderLinked(); });
 
@@ -410,5 +461,5 @@
     renderEv();
     renderLinked();
     renderDone();
-    status("محفوظ في هذا الجهاز فقط");
+    status("محفوظ في هذا الجهاز");
 })();
