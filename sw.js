@@ -1,7 +1,7 @@
 "use strict";
 
 const PREFIX = "tawjeeh-1448-" + self.registration.scope + "-";
-const CACHE = PREFIX + "v24";
+const CACHE = PREFIX + "v25";
 const FILES = [
     "./", "./index.html", "./style.css", "./app.js", "./board.js", "./legacy.js", "./sync.js", "./manifest.json",
     "./forms.html", "./forms.css", "./forms.js", "./programs.json",
@@ -10,12 +10,22 @@ const FILES = [
 // ملفات اختيارية: تُخزَّن إن وُجدت ولا يفشل تثبيت التحديث إن غابت (done-log.json يُنشر من pages.yml).
 const OPTIONAL = ["./done-log.json"];
 const ASSETS = new Set(FILES.concat(OPTIONAL).map(file => new URL(file, self.registration.scope).href));
+// Cloudflare يختصر عنوان الصفحة (forms.html ← forms)، فالعنوان المختصر يُعامل كالصفحة نفسها.
+const SHORT = new URL("./forms", self.registration.scope).href, FORMS = SHORT + ".html";
+// المتصفح يرفض عرض صفحة محفوظة وصلت بعد تحويل، فتُحفظ نسخة نظيفة من محتواها.
+const clean = async res => res.redirected ? new Response(await res.blob(), { status: res.status, headers: { "Content-Type": res.headers.get("Content-Type") || "" } }) : res;
+async function store(cache, file) {
+    const url = new URL(file, self.registration.scope).href;
+    const res = await fetch(url, { cache: "reload" });
+    if (!res.ok) throw new Error(url + " " + res.status);
+    await cache.put(url, await clean(res));
+}
 
 self.addEventListener("install", event => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE);
-        await cache.addAll(FILES.map(file => new Request(new URL(file, self.registration.scope), { cache: "reload" })));
-        await Promise.all(OPTIONAL.map(file => cache.add(new Request(new URL(file, self.registration.scope), { cache: "reload" })).catch(() => {})));
+        await Promise.all(FILES.map(file => store(cache, file)));
+        await Promise.all(OPTIONAL.map(file => store(cache, file).catch(() => {})));
         await self.skipWaiting();
     })());
 });
@@ -32,16 +42,17 @@ self.addEventListener("fetch", event => {
     const { request } = event;
     const url = new URL(request.url);
     if (request.method !== "GET") return;
-    url.search = "";
-    if (!ASSETS.has(url.href)) return;
+    url.search = ""; url.hash = "";
+    const key = url.href === SHORT ? FORMS : url.href;
+    if (!ASSETS.has(key)) return;
     event.respondWith((async () => {
         const cache = await caches.open(CACHE);
         try {
             const fresh = await fetch(request, { cache: "no-cache" });
-            if (fresh && fresh.ok) cache.put(url.href, fresh.clone());
+            if (fresh && fresh.ok) event.waitUntil(clean(fresh.clone()).then(copy => cache.put(key, copy)).catch(() => {}));
             return fresh;
         } catch (e) {
-            return (await cache.match(url.href)) || Response.error();
+            return (await cache.match(key)) || Response.error();
         }
     })());
 });
