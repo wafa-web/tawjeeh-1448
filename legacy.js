@@ -269,6 +269,16 @@ const STAGE_KIND = { "معد": "", "منفذ": "need", "موثق": "have", "قي
 const SRC_LABEL = { rec: "تقرير في نماذجي", rep: "السجل السابق", done: "سجل المنجزات" };
 const dText = v => { const d = new Date(v + "T12:00:00"); return Number.isNaN(d.getTime()) ? "" : new Intl.DateTimeFormat("ar-SA-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(d); };
 let UNI = [];
+// تقرأ منها صفحة الأسبوع (board.js) حالة كل برنامج، فالمصدر واحد. convert: فتح عمل من سجل المنجزات في بطاقته بمعرّفه نفسه.
+window.tawjeehWorks = {
+    list: () => UNI,
+    convert(id) {
+        const u = UNI.find(x => x.id === id && x.src === "done");
+        if (!u || !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return false;
+        openAsReport(u);
+        return true;
+    },
+};
 const progName = id => (typeof DONE !== "undefined" && DONE.programs.get(id)) || id || "";
 
 function unified() {
@@ -282,7 +292,8 @@ function unified() {
         if (r.executed !== false && !(r.photos || []).length && !(Array.isArray(r.classes) && r.evidenceUrl)) missing.push(Array.isArray(r.classes) ? "صورة تنفيذ أو رابط شاهد" : "صور التنفيذ");
         if ((L.groups || []).length && !(L.itemsMet || []).length) missing.push("تأكيد متطلبات بنود الاستمارة");
         return { src: "rec", id: r.id, title: r.programTitle || progName(r.program) || "تنفيذ", desc: [r.target, r.classroom && "الفصل: " + r.classroom, r.beneficiaries && "المستفيدات: " + r.beneficiaries, (r.methods || []).join("، ")].filter(Boolean).join(" · "),
-            date: r.date, when: dText(r.date), week: L.week || RR.weekOf(r.date), program: r.program || "", stage: RR.stageOf(r), indicators: L.indicators || [], elements: L.elements || [],
+            date: r.date, when: dText(r.date), week: L.week || RR.weekOf(r.date), evidenced: RR.hasEvidence(r),
+            weeks: [...new Set((Array.isArray(r.classes) && r.classes.length ? r.classes.map(c => RR.weekOf(c.date)) : [RR.weekOf(r.date)]).filter(Boolean))], program: r.program || "", stage: RR.stageOf(r), indicators: L.indicators || [], elements: L.elements || [],
             groups: L.groups || [], itemsMet: L.itemsMet || [], evidence: [r.snapshot && "صورة التقرير في «شواهدي»", (r.photos || []).length && (r.photos.length + " صورة في هذا الجهاز"), r.evidenceUrl && "رابط Drive"].filter(Boolean).join("، ") || "لا شاهد بعد",
             open: "./forms.html?record=" + encodeURIComponent(r.id) + "#report", ext: r.evidenceUrl || "", missing, rev: r.rev || 1 };
     });
@@ -310,7 +321,7 @@ function unified() {
         if (R) notes.push("مسجّل أيضًا في السجل السابق بعنوان «" + R[2] + "»، فيُعرض مرة واحدة");
         if (R && !rSt(R)) notes.push("تعارض: سجل المنجزات يقول «نُفذ» والسجل السابق «أُعدّ»؛ المعروض «نُفذ» من سجل المنجزات");
         out.push({ src: "done", id: e.id, title: e.title, desc: [e.type, e.source && "من " + e.source, e.note].filter(Boolean).join(" · "),
-            date: e.date, when: dText(e.date), week: e.week || null, program: e.program || "", stage: mark ? "موثق" : "منفذ", indicators: e.indicators || [], elements: [], groups: [], itemsMet: [],
+            date: e.date, when: dText(e.date), week: e.week || null, type: e.type || "", program: e.program || "", stage: mark ? "موثق" : "منفذ", indicators: e.indicators || [], elements: [], groups: [], itemsMet: [],
             evidence: mark ? "أشّرتِ أن الشاهد محفوظ" + (R && R[6] ? " (" + R[6] + ")" : "") : "لا شاهد محفوظ", ext: "", missing: mark ? [] : ["الشاهد غير محفوظ"], notes, repId: repId || "", mark });
     });
     out.forEach(u => { if (u.src !== "rec") u.open = "#uni-card-" + u.src + "-" + u.id; });
@@ -367,6 +378,7 @@ function renderUnified() {
     const box = $("uni-list");
     if (!box) return;
     UNI = unified();
+    window.dispatchEvent(new CustomEvent("tawjeeh-works"));
     const count = s => UNI.filter(u => u.stage === s).length;
     $("uni-tiles").innerHTML = [["الأعمال كلها", UNI.length, "بلا تكرار"], ["منفذ وموثق", count("موثق") + count("قيد المراجعة") + count("معتمد"), "له شاهد"], ["منفذ غير موثق", count("منفذ"), "يحتاج شاهدًا"], ["معد", count("معد"), "لم يُنفّذ بعد"]]
         .map(([l, v, d], i) => `<div class="tile${i === 2 && v ? " warning" : ""}"><strong>${v}</strong><b>${esc(l)}</b><small>${esc(d)}</small></div>`).join("");
@@ -491,9 +503,11 @@ function renderOverlays() {
         const w = m ? Number(m[1]) : null;
         let box = $("uni-week-box");
         if (!box) { box = document.createElement("div"); box.id = "uni-week-box"; tasks.after(box); }
-        const mine = UNI.filter(u => w && u.week === w);
+        // برامج الأسبوع ظاهرة ببطاقاتها في الأعلى؛ هنا بقية أعمال الأسبوع فقط
+        const own = typeof WEEK_PROGRAMS !== "undefined" ? WEEK_PROGRAMS[w] || [] : [];
+        const mine = UNI.filter(u => w && u.week === w && !(u.src === "rec" && own.includes(u.program)));
         box.className = mine.length ? "ev-linked has" : "";
-        box.innerHTML = mine.length ? uniBlock(mine, "أعمال هذا الأسبوع في «سجل أعمالي»") : "";
+        box.innerHTML = mine.length ? uniBlock(mine, "أعمال أخرى هذا الأسبوع في «سجل أعمالي»") : "";
     }
 }
 function startUnified() {

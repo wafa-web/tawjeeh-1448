@@ -416,3 +416,10 @@ thead { background: #e3efec; }
 .uni-note { color: var(--muted); border-inline-start: 3px solid var(--line); padding-inline-start: 8px; }
 /* منجزات سجل المنجزات تظهر داخل «أعمال من سجل أعمالي» في بطاقة المؤشر، فلا تُكرر */
 #external .ev-done, #external .badge.ev-done-count { display: none; }
+/* صفحة الأسبوع: البرنامج ببطاقته، ثم التذكير */
+.week-programs, .week-programs + .task-list, .week-always { margin-top: 10px; }
+.week-programs h3 { margin-top: 0; }
+.week-program { padding-block: 10px; border-top: 1px dashed var(--line); }
+.week-program .row-title { flex-wrap: wrap; margin-bottom: 8px; }
+.week-program .act { display: inline-flex; align-items: center; text-decoration: none; }
+.week-always summary { min-height: 44px; display: list-item; padding-block: 8px; cursor: pointer; font-weight: 700; }
