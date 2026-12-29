@@ -296,4 +296,4 @@ const ACTIONS_ = {
 };
 
 // تُشغَّل مرة واحدة من المحرّر لمنح إذن Drive قبل نشر إصدار فيه التقارير. لا تنشئ ملفًا ولا تغيّر شيئًا.
-function grantDrive() { DriveApp.getRootFolder().getId(); SpreadsheetApp.openById(SHEET_ID).getName(); Logger.log('تم منح الإذن'); }
+function grantDrive() { ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL); DriveApp.getRootFolder().getId(); SpreadsheetApp.openById(SHEET_ID).getName(); Logger.log('تم منح الإذن'); }
